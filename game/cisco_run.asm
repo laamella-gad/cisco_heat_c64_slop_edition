@@ -1,6 +1,9 @@
 ; KERNAL IRQ handler, used while the end sequence runs with $01=$37
 ; jumped to by: irq_chain_2
 kernal_irq = $ea31
+kernal_irq_vector = $0314
+kernal_nmi_vector = $0318
+kernal_chrout_vector = $0326
 
 
 .virtual $0001
@@ -258,7 +261,7 @@ wander_mask:		.byte	?
 .endv
 ; jumped to by: show_end_picture
 ; written by: show_end_picture
-l0200 = $0200
+end_copier_ram = $0200
 *=$0800
 
 ; ---------------------------------------------------------------- $0800-$1000
@@ -347,7 +350,7 @@ hud_screen_template:
 		.byte	$69, $4f, $6a, $6b, $6c, $53, $13, $13, $13, $13, $13, $13
 ; 25 characters, where messages are printed
 ; read by: restore_status_line
-status_line = $0dd3
+status_line = hud_screen_template + $d1
 
 hud_colour_template:
 		.fill	16, $0b
@@ -357,7 +360,7 @@ hud_colour_template:
 		.fill	48, $0b
 		.fill	31, $0b
 ; read by: restore_status_line
-status_line_colour = $0ec3
+status_line_colour = hud_colour_template + $d1
 
 ; $cc fill
 unused_0ee2:
@@ -403,8 +406,8 @@ l1048:
 
 ; called by: obj_start_lights
 wait_any_key_to_start:
-		ldx #$66
-		ldy #$10
+		ldx #<any_key_text
+		ldy #>any_key_text
 		jsr print_with_prefix
 		lda title_shown
 		bne l1060
@@ -589,9 +592,9 @@ l1165:
 		sta road_data_ptr + $1
 		pla 
 		sta road_data_ptr
-		lda #$00
+		lda #<playfield_buffer
 		sta road_scan_ptr
-		lda #$08
+		lda #>playfield_buffer
 		sta road_scan_ptr_hi
 		ldy #$00
 ; jumped to by: decode_road_row
@@ -669,26 +672,26 @@ l11DC:
 ; back buffer screen, then flip screen_buffer
 ; called by: main_loop
 copy_playfield:
-		lda #$00
+		lda #<playfield_buffer
 		clc 
 		adc scroll_x
 		sta blit_src
-		lda #$08
+		lda #>playfield_buffer
 		adc #$00
 		sta blit_src + $1
 		lda screen_buffer
 		pha 
 		bmi l11FA
-		lda #$f4
+		lda #<(screen_1 + $f4)
 		sta blit_dest
-		lda #$54
+		lda #>(screen_1 + $f4)
 		sta blit_dest + $1
 		bne l1202
 ; jumped to by: copy_playfield
 l11FA:
-		lda #$f4
+		lda #<(screen_0 + $f4)
 		sta blit_dest
-		lda #$50
+		lda #>(screen_0 + $f4)
 		sta blit_dest + $1
 ; jumped to by: copy_playfield
 l1202:
@@ -1262,7 +1265,7 @@ l15C3:
 		lda lane_table_ptrs, y
 		sta lane_table_operand
 		lda lane_table_ptrs + $1, y
-		sta $15d4
+		sta lane_table_operand + $1
 		ldy obj_distance, x
 ; written by: update_object_frame
 lane_table_operand = * + 1
@@ -1618,13 +1621,13 @@ l17AC:
 show_message:
 		lda #$14
 		sta message_time_left
-		ldx #$5b
-		ldy #$33
+		ldx #<message_prefix
+		ldy #>message_prefix
 		jsr print_string
 		lda script_message
 		sta message_index
-		ldx #$60
-		ldy #$33
+		ldx #<message_texts
+		ldy #>message_texts
 		jmp print_nth_string
 
 ; called by: main_loop
@@ -1635,12 +1638,12 @@ message_tick:
 		dec message_time_left
 		and #$02
 		beq restore_status_line
-		ldx #$5b
-		ldy #$33
+		ldx #<message_prefix
+		ldy #>message_prefix
 		jsr print_string
 		lda message_index
-		ldx #$60
-		ldy #$33
+		ldx #<message_texts
+		ldy #>message_texts
 		jmp print_nth_string
 
 ; jumped to by: message_tick
@@ -1748,12 +1751,10 @@ object_row_ptr:
 ; 19 rows of playfield_buffer
 ; read by: draw_object_shape, object_row_ptr
 row_ptr_lo:
-		.byte	$00, $40, $80, $c0, $00, $40, $80, $c0, $00, $40, $80, $c0, $00, $40, $80, $c0
-		.byte	$00, $40, $80
+		.byte	<(playfield_buffer + range(19) * $40)
 ; read by: draw_object_shape, object_row_ptr
 row_ptr_hi:
-		.byte	$08, $08, $08, $08, $09, $09, $09, $09, $0a, $0a, $0a, $0a, $0b, $0b, $0b, $0b
-		.byte	$0c, $0c, $0c
+		.byte	>(playfield_buffer + range(19) * $40)
 
 ; called by: main_loop
 run_object_handlers:
@@ -1802,8 +1803,6 @@ handler_index:
 jmp_vector:
 		jmp (jump_vector)
 
-unused_18dc:
-		.fill	$6, $00
 
 ; called by: restart_level
 game_init:
@@ -2094,8 +2093,8 @@ rival_speed:
 
 ; called by: game_init
 print_window:
-		ldx #$68
-		ldy #$34
+		ldx #<status_window
+		ldy #>status_window
 		jmp print_string
 
 ; called by: level_init
@@ -2172,15 +2171,15 @@ draw_hud:
 		lda #$07
 		sta position
 		jsr show_gear
-		ldx #$b4
-		ldy #$1b
+		ldx #<level_text
+		ldy #>level_text
 		jsr print_string
 		lda #$00
 		tax 
 		ldy level
 		jsr print_number
-		ldx #$a4
-		ldy #$1b
+		ldx #<gear_text
+		ldy #>gear_text
 		jmp print_string
 
 gear_text:
@@ -2282,11 +2281,11 @@ hud_sprites:
 		.byte	$43, $00, $3d, $3d, $3d, $3d, $3d, $3d, $3d, $3d, $00, $00, $00, $00, $00, $00
 		.byte	$00, $00
 ; written by: time_count
-hud_time_ptrs = $1c42
+hud_time_ptrs = hud_sprites + $a
 ; written by: show_position
-hud_position_ptr = $1c45
+hud_position_ptr = hud_sprites + $d
 ; written by: show_speed
-hud_speed_ptrs = $1c46
+hud_speed_ptrs = hud_sprites + $e
 
 ; shown in the playfield
 ; written by: irq_hud, light_sequence
@@ -2344,8 +2343,6 @@ video_init:
 nmi:
 		rti 
 
-unused_1d1e:
-		.fill	$31, $00
 
 irq:
 		pha 
@@ -2444,8 +2441,8 @@ irq_hud:
 		sta background_color_2
 		lda #$01
 		sta frame_done
-		ldx #$1c
-		ldy #$38
+		ldx #>hud_sprites
+		ldy #<hud_sprites
 		jsr load_sprite_block
 		lda back_sprites_ready
 		beq l1DED
@@ -2482,8 +2479,8 @@ irq_playfield:
 		jsr set_raster
 		lda #$00
 		sta band_colour_toggle
-		ldx #$1c
-		ldy #$6a
+		ldx #>play_sprites
+		ldy #<play_sprites
 		jsr load_sprite_block
 		lda screen_buffer
 		bmi l1E27
@@ -2844,12 +2841,12 @@ out_of_time:
 		beq l2092
 		lda #$00
 		sta continue_timer
-		ldx #$ca
-		ldy #$23
+		ldx #<out_of_time_text
+		ldy #>out_of_time_text
 		jsr print_with_prefix
 		jsr long_delay
-		ldx #$f6
-		ldy #$23
+		ldx #<credits_text
+		ldy #>credits_text
 		jsr print_with_prefix
 		lda #$00
 		tax 
@@ -2859,8 +2856,8 @@ out_of_time:
 		jsr restore_status_line
 		lda credits
 		beq l20A2
-		ldx #$b4
-		ldy #$23
+		ldx #<continue_text
+		ldy #>continue_text
 		jsr print_with_prefix
 ; jumped to by: out_of_time
 l2082:
@@ -2899,8 +2896,8 @@ use_credit:
 
 ; jumped to by: out_of_time
 game_over:
-		ldx #$e0
-		ldy #$23
+		ldx #<game_over_text
+		ldy #>game_over_text
 		jsr print_with_prefix
 		jsr long_delay
 		jsr long_delay
@@ -2911,8 +2908,8 @@ game_over:
 ; called by: game_over
 show_title:
 		jsr clear_window
-		ldx #$3a
-		ldy #$22
+		ldx #<(failed_text + $7)
+		ldy #>(failed_text + $7)
 		jsr print_string
 		jsr long_delay
 		jmp wait_key
@@ -2921,8 +2918,8 @@ show_title:
 title_screen:
 		jsr clear_window
 		jsr failed_screen
-		ldx #$f2
-		ldy #$20
+		ldx #<title_text
+		ldy #>title_text
 		jsr print_string
 		jsr long_delay
 		jsr long_delay
@@ -2947,8 +2944,8 @@ clear_window:
 		lda #$00
 		sta player_active
 		cli 
-		ldx #$33
-		ldy #$22
+		ldx #<failed_text
+		ldy #>failed_text
 		jsr print_string
 ; called by: title_screen
 failed_screen:
@@ -2969,8 +2966,8 @@ failed_text:
 ; jumped to by: level_complete
 game_finished:
 		jsr clear_window
-		ldx #$6d
-		ldy #$23
+		ldx #<end_window
+		ldy #>end_window
 		jsr print_string
 end_sequence:
 		sei 
@@ -2980,32 +2977,32 @@ end_sequence:
 		sta vic_irq_enable
 		lda #$81
 		sta cia1_irq_control
-		lda #$4f
-		sta $0314
-		lda #$1d
-		sta $0315
-		lda #$1d
-		sta $0318
-		lda #$1d
-		sta $0319
+		lda #<irq
+		sta kernal_irq_vector
+		lda #>irq
+		sta kernal_irq_vector + $1
+		lda #<nmi
+		sta kernal_nmi_vector
+		lda #>nmi
+		sta kernal_nmi_vector + $1
 		lda #$00
 		sta vic_sprite_enable
-		lda #$15
-		sta $0326
-		lda #$25
-		sta $0327
+		lda #<return
+		sta kernal_chrout_vector	; KERNAL output goes nowhere
+		lda #>return
+		sta kernal_chrout_vector + $1
 		lda #$02
 		jsr set_irq_chain
 		cli 
-		lda #$ae
+		lda #<(wiped_loader + $3b)
 		sta end_loader_param
-		lda #$23
+		lda #>(wiped_loader + $3b)
 		sta wiped_loader + $39
 		lda #$06
 		sta wiped_loader + $3a
-		lda #$00
+		lda #<shapes
 		sta wiped_loader + $36
-		lda #$80
+		lda #>shapes
 		sta wiped_loader + $37
 		jsr show_end_picture
 		sei 
@@ -3085,7 +3082,7 @@ wiped_loader:
 		.fill	56, $00
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00, $00
 ; written by: end_sequence
-end_loader_param = $23ab
+end_loader_param = wiped_loader + $38
 
 continue_text:
 		.null	$01, $07, "  CONTINUE Y OR N  "
@@ -3098,8 +3095,8 @@ credits_text:
 
 ; called by: level_complete
 checkpoint_screen:
-		ldx #$9f
-		ldy #$24
+		ldx #<position_text
+		ldy #>position_text
 		jsr print_with_prefix
 		lda #$00
 		tax 
@@ -3110,22 +3107,22 @@ checkpoint_screen:
 
 ; called by: level_complete
 time_bonus_screen:
-		ldx #$af
-		ldy #$24
+		ldx #<lap_text
+		ldy #>lap_text
 		jsr print_with_prefix
 		lda #$00
 		tax 
 		ldy minutes
 		jsr print_number
-		ldx #$b9
-		ldy #$24
+		ldx #<min_text
+		ldy #>min_text
 		jsr print_string
 		lda #$00
 		tax 
 		ldy seconds
 		jsr print_number
-		ldx #$c2
-		ldy #$24
+		ldx #<sec_text
+		ldy #>sec_text
 		jmp print_string
 
 ; called by: level_complete
@@ -3147,8 +3144,8 @@ position_bonus_screen:
 		lda score + $2
 		adc #$00
 		sta score + $2
-		ldx #$cb
-		ldy #$24
+		ldx #<time_x_text
+		ldy #>time_x_text
 		jsr print_with_prefix
 		lda #$00
 		ldx mul_operand + $1
@@ -3163,8 +3160,8 @@ print_with_prefix:
 		pha 
 		tya 
 		pha 
-		ldx #$5b
-		ldy #$33
+		ldx #<message_prefix
+		ldy #>message_prefix
 		jsr print_string
 		pla 
 		tay 
@@ -3224,13 +3221,13 @@ set_player_frame:
 		lda (obj_frame_ptr), y
 		sta obj_colour, x
 ; jumped to by: set_player_frame
-l2515:
+return:
 		rts 
 
 ; jumped to by: obj_player
 l2516:
 		lda speed
-		beq l2515
+		beq return
 		jsr player_move
 		lda #$fd
 		jsr player_control
@@ -3832,22 +3829,16 @@ l28CD:
 ; written by: out_of_time
 time_flash:
 		.byte	$00
-unused_28d2:
-		.byte	$00, $00
 
 obj_none_2:
 		rts 
 
-unused_28d5:
-		.fill	$7d, $00
 
 ; debug counter: incremented by obj_barrier, never read
 ; modified by: obj_barrier
 debug_barrier_count:		.byte	$00
 debug_counters:
 		.byte	$00, $00
-unused_2955:
-		.fill	$12, $00
 
 ; called by: clear_variables
 ; jumped to by: clear_objects, failed_screen
@@ -4022,8 +4013,8 @@ l2A41:
 ; jumped to by: update_score
 print_number:
 		jsr to_decimal
-		ldx #$a8
-		ldy #$2a
+		ldx #<decimal_digits
+		ldy #>decimal_digits
 		jmp print_string
 
 ; called by: to_decimal
@@ -4076,8 +4067,6 @@ l2A8C:
 		bne l2A7B
 		rts 
 
-unused_2a95:
-		.fill	$9, $00
 
 ; called by: game_init
 screen_off:
@@ -4106,8 +4095,8 @@ update_hud:
 update_score:
 		lda road_rle_state
 		bne l2AA7
-		ldx #$f1
-		ldy #$2a
+		ldx #<score_cursor
+		ldy #>score_cursor
 		jsr print_string
 		lda #$00
 		sta min_digits
@@ -4756,12 +4745,10 @@ shape_bonus_marker:
 		.byte	$01, $14, $00, $03, $37, $38, $39, $3a, $3b
 ; read by: draw_skid_marks
 screen_row_lo:
-		.byte	$00, $28, $50, $78, $a0, $c8, $f0, $18, $40, $68, $90, $b8, $e0, $08, $30, $58
-		.byte	$80, $a8, $d0, $f8, $20, $48, $70, $98, $c0
+		.byte	<(screen_0 + range(25) * 40)
 ; read by: draw_skid_marks
 screen_row_hi:
-		.byte	$50, $50, $50, $50, $50, $50, $50, $51, $51, $51, $51, $51, $51, $52, $52, $52
-		.byte	$52, $52, $52, $52, $53, $53, $53, $53, $53
+		.byte	>(screen_0 + range(25) * 40)
 ; object slots 1..$23, one array per field
 ; read by: move_objects, build_sprites, draw_object, update_object_frame, find_free_object, set_object_shape, event_timer_reset, run_object_handlers, test_collision
 ; written by: move_objects, create_object, obj_checkpoint, obj_start_lights, create_backdrop
@@ -4851,8 +4838,6 @@ obj_height:
 obj_colour:
 		.fill	29, $00
 		.byte	$c4, $bc, $b4, $ad, $a5, $9e, $05, $00, $00, $00, $00
-unused_3359:
-		.byte	$00, $00
 
 message_prefix:
 		.null	$02, $0a, $05, $07
@@ -4967,8 +4952,6 @@ var_3494:		.byte	$00
 ; written by: clear_window
 ; modified by: event_spawn_player
 player_active:		.byte	$ff
-unused_3496:
-		.fill	106, $00
 
 ; ---------------------------------------------------------------- crack
 ; crack: copies the end picture from $b100 to $8000
@@ -4981,17 +4964,34 @@ show_end_picture:
 ; jumped to by: show_end_picture
 l3507:
 		lda end_picture_copier, x
-		sta l0200, x
+		sta end_copier_ram, x
 		inx 
 		cpx #$60
 		bne l3507
-		jmp l0200
+		jmp end_copier_ram
 
 ; code, runs at $0200 with $01=$34
 ; read by: show_end_picture
 end_picture_copier:
-		.byte	$a2, $00, $bd, $00, $b1, $9d, $00, $80, $e8, $d0, $f7, $ee, $04, $02, $ee, $07
-		.byte	$02, $ad, $04, $02, $c9, $e0, $d0, $e8, $a9, $37, $85, $01, $60
+		.logical end_copier_ram
+end_copy_page:
+		ldx #$00
+end_copy_loop:
+end_copy_src = * + 1
+		lda end_picture, x
+end_copy_dest = * + 1
+		sta shapes, x
+		inx 
+		bne end_copy_loop
+		inc end_copy_src + $1
+		inc end_copy_dest + $1
+		lda end_copy_src + $1
+		cmp #>end_picture_end
+		bne end_copy_page
+		lda #$37
+		sta cpu_port
+		rts 
+		.here
 
 ; crack: the left arrow key finishes the level
 ; called by: scan_keyboard
@@ -5005,8 +5005,6 @@ crack_level_skip:
 l353C:
 		rts 
 
-unused_353d:
-		.fill	$3800 - $353d, $00
 
 ; ---------------------------------------------------------------- print driver
 ; called by: game_init
@@ -5731,8 +5729,6 @@ joy_state:		.byte	$ff
 joy_keys:
 		.text	"27/,5"
 
-unused_3bc1:
-		.byte	$00
 ; read by: scan_keyboard, read_joystick
 ; written by: scan_keyboard
 key_down:
@@ -5740,14 +5736,10 @@ key_down:
 		.byte	$60
 ; read by: ctl_newline
 text_row_lo:
-		.byte	$00, $28, $50, $78, $a0, $c8, $f0, $18, $40, $68, $90, $b8, $e0, $08, $30, $58
-		.byte	$80, $a8, $d0, $f8, $20, $48, $70, $98, $c0
+		.byte	<(screen_0 + range(25) * 40)
 ; read by: ctl_newline
 text_row_hi:
-		.byte	$50, $50, $50, $50, $50, $50, $50, $51, $51, $51, $51, $51, $51, $52, $52, $52
-		.byte	$52, $52, $52, $52, $53, $53, $53, $53, $53
-unused_3c3d:
-		.fill	195, $00
+		.byte	>(screen_0 + range(25) * 40)
 ; ---------------------------------------------------------------- graphics
 level_shape:
 		.byte	$03, $03, $0f, $00, $02, $02, $02, $21, $00, $01, $01, $01, $29, $00, $00, $cc
@@ -5758,40 +5750,20 @@ level_shape:
 		.byte	$c2, $c2, $c2, $c2, $c2, $c1, $c1, $c4, $c2, $c2, $c1, $c3, $c3, $c1, $c1, $c1
 		.byte	$c1, $c1, $c1, $c1, $c1, $c1, $c5, $c5, $c1, $c1, $c1, $c1, $c1, $c1, $c6, $c6
 		.byte	$c2, $c2, $c2, $c2, $c2, $c1
-unused_3d78:
-		.fill	136, $00
 
 level1_chars:
 		.binary	"level1_chars.bin"
 
-unused_3e70:
-		.byte	$00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff
-		.byte	$ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00
-		.byte	$00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff
-		.byte	$ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00
-		.byte	$00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff
-		.byte	$ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00
-		.byte	$00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff
-		.byte	$ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00
-		.byte	$00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff
 
 level2_chars:
 		.binary	"level2_chars.bin"
 
-unused_3f70:
-		.byte	$7d, $df, $7d, $df, $7d, $df, $7d, $aa, $f7, $7d, $f7, $7d, $f7, $7d, $f7, $aa
-		.byte	$ff, $ff, $ff, $ff, $aa, $ff, $77, $77, $77, $77, $ff, $ff, $77, $ff, $77, $aa
-		.byte	$ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00
-		.byte	$00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff
-		.byte	$ff, $00, $ff, $00, $fe, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00
-		.byte	$00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff
-		.byte	$ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $01
-		.byte	$00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff
-		.byte	$ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00
 
+; VIC bank 1 ($4000-$7fff): charsets, screens, sprites; sprite pointers count from here
+		.fill	$4000 - *, $00
 charset_play:
 		.binary	"charset_play.bin"
-level_chars = $4780
+level_chars = charset_play + $780
 
 charset_hud:
 		.binary	"charset_hud.bin"
@@ -5799,7 +5771,7 @@ charset_hud:
 ; written by: restore_status_line, clear_screens, load_sprite_block, show_gear
 screen_0:
 		.binary	"screen_0.bin"
-screen_0_play = $50f0
+screen_0_play = screen_0 + $f0
 
 ; written by: clear_screens, load_sprite_block
 screen_1:
@@ -5808,20 +5780,25 @@ screen_1:
 sprites:
 		.binary	"sprites.bin"
 ; end sequence: bitmap
-end_bitmap = $6000
+end_bitmap = $6000	; VIC bank 1 + $2000, fixed by $d018
 
 ; also the end bitmap source after show_end_picture
 shapes:
 		.binary	"shapes.bin"
 
 ; read by: start_level_script
-level_data:
-		.binary	"level_data.bin"
-end_screen_src = $9f40
-end_colour_src = $a328
+		.include "level_data.asm"
+; end picture after the copy to shapes: bitmap, screen, colours
+end_screen_src = shapes + $1f40
+end_colour_src = shapes + $2328
 
+; page aligned for end_picture_copier, copied over shapes and level_data
+		.align	$100
 end_picture:
 		.binary	"end_picture.bin"
+end_picture_end:
+		.cerror	shapes + (end_picture_end - end_picture) > end_picture, "end picture copy overwrites itself"
+		.cerror	end_picture > $d000 || end_picture_end < $e000, "only the end picture may sit under I/O"
 ; I/O register names as single-address labels (from Deflower's c64_io.flo), so that
 ; cisco.flo can declare the RAM under the I/O area as data.
 ; written by: load_sprite_block
@@ -6425,8 +6402,9 @@ lE8C4:
 		bcc lE8D7
 		lda #$41
 ; jumped to by: music_voices
-lE8D7 = * + 1
-		bit $11a9
+		.byte	$2c	; bit abs: skips the lda #$11
+lE8D7:
+		lda #$11
 		sta music_vars + $54, x
 		jmp lE8DF
 
@@ -6457,8 +6435,6 @@ lE903:
 lE912:
 		rts 
 
-unused_e913:
-		.fill	$3, $00
 
 ; jumped to by: music_voices
 music_tune_2:
@@ -6569,8 +6545,10 @@ freq_table:
 		.byte	$58, $af, $c8, $b9, $e0, $c4, $98, $d0, $08, $dd, $30, $ea, $20, $f8, $2e, $fd
 ; read by: tune_init
 tune_table:
-		.byte	$31, $02, $cc, $ed, $ef, $ed, $95, $b9, $f5, $f0, $f0, $f0, $96, $e4, $5e, $ef
-		.byte	$ef, $f0, $f8, $f8, $f8, $f0, $f0, $f0
+		.byte	<tune0_voice1, <tune0_voice2, <tune0_voice3, >tune0_voice1, >tune0_voice2, >tune0_voice3
+		.byte	<tune1_voice1, <tune1_voice2, <tune1_voice3, >tune1_voice1, >tune1_voice2, >tune1_voice3
+		.byte	<tune2_voice1, <tune2_voice2, <pattern_24, >tune2_voice1, >tune2_voice2, >pattern_24
+		.byte	<tune3_voice1, <tune3_voice1, <tune3_voice1, >tune3_voice1, >tune3_voice1, >tune3_voice1
 
 ; read by: sfx_start
 sfx_table:
@@ -6595,92 +6573,145 @@ sfx_data:
 		.byte	$3c, $80, $20, $66, $06, $00, $00, $00, $38, $80, $20, $66, $06, $00, $00, $00
 ; read by: music_voices
 pattern_lo:
-		.byte	$86, $8c, $a2, $bf, $dc, $fd, $19, $75, $ec, $02, $3a, $5b, $71, $ab, $1a, $42
-		.byte	$6a, $6e, $4b, $1d, $8e, $c3, $ca, $d7, $5e, $98, $bc
+		.byte	<pattern_00, <pattern_01, <pattern_02, <pattern_03, <pattern_04, <pattern_05, <pattern_06, <pattern_07, <pattern_08, <pattern_09, <pattern_10, <pattern_11, <pattern_12, <pattern_13
+		.byte	<pattern_14, <pattern_15, <pattern_16, <pattern_17, <pattern_18, <pattern_19, <pattern_20, <pattern_21, <pattern_22, <pattern_23, <pattern_24, <pattern_25, <pattern_26
 ; read by: music_voices
 pattern_hi:
-		.byte	$ec, $ec, $ec, $ec, $ec, $ec, $ed, $ed, $ed, $ee, $ee, $ee, $ee, $ee, $ef, $ef
-		.byte	$ef, $ef, $ed, $ee, $ee, $ef, $ef, $ef, $f0, $f0, $f0
+		.byte	>pattern_00, >pattern_01, >pattern_02, >pattern_03, >pattern_04, >pattern_05, >pattern_06, >pattern_07, >pattern_08, >pattern_09, >pattern_10, >pattern_11, >pattern_12, >pattern_13
+		.byte	>pattern_14, >pattern_15, >pattern_16, >pattern_17, >pattern_18, >pattern_19, >pattern_20, >pattern_21, >pattern_22, >pattern_23, >pattern_24, >pattern_25, >pattern_26
 ; read by: music_voices
 pattern_data:
-		.byte	$fa, $fa, $0d, $26, $26, $f0, $f0, $f1, $f1, $f1, $80, $00, $20, $00, $20, $ff
+		.byte	$fa, $fa, $0d, $26, $26, $f0, $f0, $f1, $f1, $f1
+pattern_00:
+		.byte	$80, $00, $20, $00, $20, $ff
+pattern_01:
 		.byte	$89, $24, $08, $26, $02, $24, $02, $80, $00, $02, $89, $29, $02, $80, $00, $02
-		.byte	$89, $24, $02, $26, $0c, $ff, $80, $00, $04, $89, $29, $02, $80, $00, $02, $89
-		.byte	$2b, $02, $29, $02, $80, $00, $02, $89, $21, $02, $80, $00, $02, $89, $29, $02
-		.byte	$2b, $0c, $ff, $80, $00, $04, $89, $24, $02, $80, $00, $02, $89, $26, $02, $24
-		.byte	$02, $80, $00, $02, $89, $29, $02, $80, $00, $02, $89, $24, $02, $26, $0c, $ff
+		.byte	$89, $24, $02, $26, $0c, $ff
+pattern_02:
+		.byte	$80, $00, $04, $89, $29, $02, $80, $00, $02, $89, $2b, $02, $29, $02, $80, $00
+		.byte	$02, $89, $21, $02, $80, $00, $02, $89, $29, $02, $2b, $0c, $ff
+pattern_03:
+		.byte	$80, $00, $04, $89, $24, $02, $80, $00, $02, $89, $26, $02, $24, $02, $80, $00
+		.byte	$02, $89, $29, $02, $80, $00, $02, $89, $24, $02, $26, $0c, $ff
+pattern_04:
 		.byte	$89, $21, $02, $2b, $02, $29, $02, $2b, $02, $29, $02, $28, $02, $29, $02, $28
 		.byte	$02, $26, $02, $28, $02, $26, $02, $24, $02, $26, $04, $24, $02, $80, $00, $02
-		.byte	$ff, $89, $1a, $02, $80, $00, $02, $89, $1a, $04, $26, $04, $1a, $02, $24, $02
-		.byte	$80, $00, $02, $89, $24, $02, $1a, $04, $26, $04, $1a, $04, $ff, $89, $1f, $02
-		.byte	$80, $00, $02, $89, $1f, $04, $26, $04, $1f, $02, $1f, $04, $26, $02, $1f, $04
-		.byte	$28, $04, $28, $04, $ff, $88, $01, $02, $03, $04, $01, $02, $03, $04, $01, $02
-		.byte	$03, $04, $01, $02, $03, $04, $05, $06, $05, $06, $05, $06, $05, $06, $ff, $81
-		.byte	$32, $02, $83, $32, $02, $32, $02, $32, $02, $83, $32, $02, $32, $02, $32, $02
-		.byte	$81, $32, $02, $83, $32, $02, $81, $32, $02, $81, $32, $02, $83, $32, $02, $32
-		.byte	$02, $83, $32, $02, $32, $02, $32, $02, $ff, $81, $32, $02, $83, $32, $02, $32
-		.byte	$02, $32, $02, $82, $30, $02, $83, $32, $02, $32, $02, $81, $32, $02, $83, $32
-		.byte	$02, $81, $32, $02, $32, $02, $83, $32, $02, $82, $30, $02, $83, $32, $02, $32
-		.byte	$02, $32, $02, $81, $32, $02, $83, $32, $02, $32, $02, $32, $02, $82, $30, $02
-		.byte	$83, $32, $02, $81, $32, $02, $82, $30, $02, $81, $32, $02, $82, $30, $02, $81
-		.byte	$32, $02, $83, $32, $02, $82, $30, $02, $83, $32, $02, $32, $02, $32, $02, $ff
-		.byte	$80, $00, $00, $12, $12, $12, $12
-		.fill	24, $07
-		.byte	$ff, $84, $24, $08, $26, $02, $24, $02, $80, $00, $02, $84, $29, $02, $80, $00
-		.byte	$02, $84, $24, $02, $26, $0c, $ff, $80, $00, $04, $84, $29, $02, $80, $00, $02
-		.byte	$84, $2b, $02, $29, $02, $80, $00, $02, $84, $21, $02, $00, $02, $29, $02, $2b
-		.byte	$0c, $ff, $80, $00, $04, $84, $24, $02, $80, $00, $02, $84, $26, $02, $24, $02
-		.byte	$80, $00, $02, $84, $29, $02, $80, $00, $02, $84, $24, $02, $26, $0c, $ff, $84
-		.byte	$21, $02, $2b, $02, $29, $02, $2b, $02, $29, $02, $28, $02, $29, $02, $28, $02
-		.byte	$26, $02, $28, $02, $26, $02, $24, $02, $26, $04, $24, $02, $80, $00, $02, $ff
+		.byte	$ff
+pattern_05:
+		.byte	$89, $1a, $02, $80, $00, $02, $89, $1a, $04, $26, $04, $1a, $02, $24, $02, $80
+		.byte	$00, $02, $89, $24, $02, $1a, $04, $26, $04, $1a, $04, $ff
+pattern_06:
+		.byte	$89, $1f, $02, $80, $00, $02, $89, $1f, $04, $26, $04, $1f, $02, $1f, $04, $26
+		.byte	$02, $1f, $04, $28, $04, $28, $04, $ff
+tune0_voice1:
+		.byte	$88, $01, $02, $03, $04, $01, $02, $03, $04, $01, $02, $03, $04, $01, $02, $03
+		.byte	$04, $05, $06, $05, $06, $05, $06, $05, $06, $ff
+pattern_18:
+		.byte	$81, $32, $02, $83, $32, $02, $32, $02, $32, $02, $83, $32, $02, $32, $02, $32
+		.byte	$02, $81, $32, $02, $83, $32, $02, $81, $32, $02, $81, $32, $02, $83, $32, $02
+		.byte	$32, $02, $83, $32, $02, $32, $02, $32, $02, $ff
+pattern_07:
+		.byte	$81, $32, $02, $83, $32, $02, $32, $02, $32, $02, $82, $30, $02, $83, $32, $02
+		.byte	$32, $02, $81, $32, $02, $83, $32, $02, $81, $32, $02, $32, $02, $83, $32, $02
+		.byte	$82, $30, $02, $83, $32, $02, $32, $02, $32, $02, $81, $32, $02, $83, $32, $02
+		.byte	$32, $02, $32, $02, $82, $30, $02, $83, $32, $02, $81, $32, $02, $82, $30, $02
+		.byte	$81, $32, $02, $82, $30, $02, $81, $32, $02, $83, $32, $02, $82, $30, $02, $83
+		.byte	$32, $02, $32, $02, $32, $02, $ff
+tune0_voice3:
+		.byte	$80, $00, $00, $12, $12, $12, $12, $07, $07, $07, $07, $07, $07, $07, $07, $07
+		.byte	$07, $07, $07, $07, $07, $07, $07, $07, $07, $07, $07, $07, $07, $07, $07, $ff
+pattern_08:
+		.byte	$84, $24, $08, $26, $02, $24, $02, $80, $00, $02, $84, $29, $02, $80, $00, $02
+		.byte	$84, $24, $02, $26, $0c, $ff
+pattern_09:
+		.byte	$80, $00, $04, $84, $29, $02, $80, $00, $02, $84, $2b, $02, $29, $02, $80, $00
+		.byte	$02, $84, $21, $02, $00, $02, $29, $02, $2b, $0c, $ff
+pattern_19:
+		.byte	$80, $00, $04, $84, $24, $02, $80, $00, $02, $84, $26, $02, $24, $02, $80, $00
+		.byte	$02, $84, $29, $02, $80, $00, $02, $84, $24, $02, $26, $0c, $ff
+pattern_10:
+		.byte	$84, $21, $02, $2b, $02, $29, $02, $2b, $02, $29, $02, $28, $02, $29, $02, $28
+		.byte	$02, $26, $02, $28, $02, $26, $02, $24, $02, $26, $04, $24, $02, $80, $00, $02
+		.byte	$ff
+pattern_11:
 		.byte	$84, $2b, $08, $21, $02, $2b, $02, $80, $00, $02, $84, $30, $02, $80, $00, $02
-		.byte	$84, $2b, $02, $21, $0c, $ff, $80, $00, $04, $84, $21, $02, $80, $00, $02, $84
-		.byte	$23, $02, $21, $02, $80, $00, $02, $84, $32, $02, $80, $00, $02, $84, $21, $02
-		.byte	$23, $0c, $ff, $80, $00, $04, $84, $2b, $02, $80, $00, $02, $84, $21, $02, $2b
-		.byte	$02, $80, $00, $02, $84, $30, $02, $80, $00, $02, $84, $2b, $02, $21, $0c, $ff
+		.byte	$84, $2b, $02, $21, $0c, $ff
+pattern_12:
+		.byte	$80, $00, $04, $84, $21, $02, $80, $00, $02, $84, $23, $02, $21, $02, $80, $00
+		.byte	$02, $84, $32, $02, $80, $00, $02, $84, $21, $02, $23, $0c, $ff
+pattern_20:
+		.byte	$80, $00, $04, $84, $2b, $02, $80, $00, $02, $84, $21, $02, $2b, $02, $80, $00
+		.byte	$02, $84, $30, $02, $80, $00, $02, $84, $2b, $02, $21, $0c, $ff
+pattern_13:
 		.byte	$84, $1a, $08, $18, $06, $1a, $02, $80, $00, $02, $84, $1a, $02, $18, $04, $1a
 		.byte	$04, $09, $04, $13, $08, $11, $06, $13, $02, $80, $00, $02, $84, $13, $02, $11
 		.byte	$04, $13, $04, $18, $04, $1a, $08, $18, $06, $1a, $02, $80, $00, $02, $84, $1a
 		.byte	$02, $18, $04, $1a, $04, $09, $04, $13, $02, $1f, $02, $1d, $02, $1f, $02, $13
 		.byte	$02, $1c, $02, $1d, $02, $1c, $02, $13, $02, $1c, $02, $13, $02, $18, $02, $13
-		.byte	$04, $18, $02, $80, $00, $02, $ff, $88, $08, $09, $13, $0a, $0b, $0c, $14, $94
-		.byte	$0a, $88, $0d, $0d, $0d, $0d, $0d, $0d, $0d, $0d, $0d, $0d, $0d, $0d, $ff, $89
-		.byte	$0e, $02, $0e, $02, $80, $00, $02, $89, $0e, $02, $0e, $02, $0e, $02, $80, $00
-		.byte	$02, $89, $0e, $02, $0e, $02, $0e, $02, $80, $00, $02, $89, $0e, $02, $11, $02
-		.byte	$11, $02, $13, $02, $13, $02, $ff, $89, $09, $02, $09, $02, $80, $00, $02, $89
-		.byte	$09, $02, $09, $02, $09, $02, $80, $00, $02, $89, $09, $02, $13, $02, $13, $02
-		.byte	$80, $00, $02, $89, $13, $02, $13, $02, $13, $02, $13, $02, $13, $02, $ff, $89
-		.byte	$09, $02, $ff, $89, $0e, $02, $0e, $02, $80, $00, $02, $89, $1a, $02, $0e, $02
-		.byte	$0e, $02, $80, $00, $02, $89, $1a, $02, $0e, $02, $0e, $02, $80, $00, $02, $89
-		.byte	$1a, $02, $11, $02, $1d, $02, $13, $02, $1f, $02, $ff, $90
-		.fill	16, $0e
-		.byte	$0f, $0f, $0f
-		.fill	16, $10
-		.byte	$11, $11, $11, $11, $11, $11, $11, $11, $ff, $81, $32, $02, $80, $00, $08, $ff
-		.byte	$81, $32, $02, $80, $00, $02, $83, $32, $02, $80, $00, $02, $ff, $82, $30, $02
-		.byte	$80, $00, $02, $83, $32, $02, $80, $00, $02, $ff, $80, $15, $15, $15, $15, $15
-		.byte	$15, $15, $15
-		.fill	17, $16
+		.byte	$04, $18, $02, $80, $00, $02, $ff
+tune0_voice2:
+		.byte	$88, $08, $09, $13, $0a, $0b, $0c, $14, $94, $0a, $88, $0d, $0d, $0d, $0d, $0d
+		.byte	$0d, $0d, $0d, $0d, $0d, $0d, $0d, $ff
+pattern_14:
+		.byte	$89, $0e, $02, $0e, $02, $80, $00, $02, $89, $0e, $02, $0e, $02, $0e, $02, $80
+		.byte	$00, $02, $89, $0e, $02, $0e, $02, $0e, $02, $80, $00, $02, $89, $0e, $02, $11
+		.byte	$02, $11, $02, $13, $02, $13, $02, $ff
+pattern_15:
+		.byte	$89, $09, $02, $09, $02, $80, $00, $02, $89, $09, $02, $09, $02, $09, $02, $80
+		.byte	$00, $02, $89, $09, $02, $13, $02, $13, $02, $80, $00, $02, $89, $13, $02, $13
+		.byte	$02, $13, $02, $13, $02, $13, $02, $ff
+pattern_16:
+		.byte	$89, $09, $02, $ff
+pattern_17:
+		.byte	$89, $0e, $02, $0e, $02, $80, $00, $02, $89, $1a, $02, $0e, $02, $0e, $02, $80
+		.byte	$00, $02, $89, $1a, $02, $0e, $02, $0e, $02, $80, $00, $02, $89, $1a, $02, $11
+		.byte	$02, $1d, $02, $13, $02, $1f, $02, $ff
+tune2_voice1:
+		.byte	$90, $0e, $0e, $0e, $0e, $0e, $0e, $0e, $0e, $0e, $0e, $0e, $0e, $0e, $0e, $0e
+		.byte	$0e, $0f, $0f, $0f, $10, $10, $10, $10, $10, $10, $10, $10, $10, $10, $10, $10
+		.byte	$10, $10, $10, $10, $11, $11, $11, $11, $11, $11, $11, $11, $ff
+pattern_21:
+		.byte	$81, $32, $02, $80, $00, $08, $ff
+pattern_22:
+		.byte	$81, $32, $02, $80, $00, $02, $83, $32, $02, $80, $00, $02, $ff
+pattern_23:
+		.byte	$82, $30, $02, $80, $00, $02, $83, $32, $02, $80, $00, $02, $ff
+tune2_voice2:
+		.byte	$80, $15, $15, $15, $15, $15, $15, $15, $15, $16, $16, $16, $16, $16, $16, $16
+		.byte	$16, $16, $16, $16, $16, $16, $16, $16, $16, $16, $17, $16, $17, $16, $17, $16
 		.byte	$17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16
 		.byte	$17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16
 		.byte	$17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16
 		.byte	$17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16
 		.byte	$17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16
-		.byte	$17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $16, $17, $ff
+		.byte	$17, $16, $17, $16, $17, $16, $17, $16, $17, $ff
+pattern_24:
 		.byte	$89, $1f, $08, $1c, $04, $18, $0c, $1c, $0c, $1f, $0c, $24, $18, $28, $08, $26
 		.byte	$04, $24, $0c, $1c, $0c, $1e, $0c, $1f, $18, $1f, $08, $1f, $04, $28, $14, $26
 		.byte	$04, $24, $0c, $17, $18, $15, $08, $17, $04, $24, $0c, $24, $0c, $1d, $0c, $1c
-		.byte	$0c, $18, $18, $80, $00, $04, $ff, $88, $18, $ff, $84, $13, $0c, $18, $24, $09
-		.byte	$24, $18, $18, $1a, $0c, $13, $24, $18, $18, $1a, $04, $1c, $04, $1e, $04, $1f
-		.byte	$24, $18, $18, $13, $0c, $18, $24, $80, $00, $04, $ff, $88, $19, $ff, $8e, $1f
-		.byte	$08, $1c, $04, $18, $0c, $18, $0c, $1a, $0c, $15, $18, $24, $08, $1f, $04, $24
-		.byte	$0c, $18, $0c, $1a, $0c, $24, $0c, $17, $0c, $1f, $08, $1d, $04, $24, $14, $17
-		.byte	$04, $1f, $0c, $1f, $18, $1f, $08, $1e, $04, $18, $0c, $18, $0c, $1f, $0c, $18
-		.byte	$0c, $0c, $18, $80, $00, $04, $ff, $88, $1a, $ff, $88, $ff, $81, $28, $41, $00
-		.byte	$0d, $10, $40, $f0, $80, $30, $80, $15, $80, $20, $80, $10, $80, $20, $85, $81
-		.byte	$30, $11, $00, $02, $40, $c0, $03, $80, $30, $80, $15, $80, $20, $80, $10, $80
-		.byte	$20, $80, $20, $80, $10, $80, $20, $85, $81, $20, $41, $cc, $05, $41, $65, $03
-		.byte	$41, $dd, $03, $40, $18, $01, $40, $00, $00, $00, $85, $00, $85
+		.byte	$0c, $18, $18, $80, $00, $04, $ff
+tune1_voice1:
+		.byte	$88, $18, $ff
+pattern_25:
+		.byte	$84, $13, $0c, $18, $24, $09, $24, $18, $18, $1a, $0c, $13, $24, $18, $18, $1a
+		.byte	$04, $1c, $04, $1e, $04, $1f, $24, $18, $18, $13, $0c, $18, $24, $80, $00, $04
+		.byte	$ff
+tune1_voice2:
+		.byte	$88, $19, $ff
+pattern_26:
+		.byte	$8e, $1f, $08, $1c, $04, $18, $0c, $18, $0c, $1a, $0c, $15, $18, $24, $08, $1f
+		.byte	$04, $24, $0c, $18, $0c, $1a, $0c, $24, $0c, $17, $0c, $1f, $08, $1d, $04, $24
+		.byte	$14, $17, $04, $1f, $0c, $1f, $18, $1f, $08, $1e, $04, $18, $0c, $18, $0c, $1f
+		.byte	$0c, $18, $0c, $0c, $18, $80, $00, $04, $ff
+tune1_voice3:
+		.byte	$88, $1a, $ff
+tune3_voice1:
+		.byte	$88, $ff, $81, $28, $41, $00, $0d, $10, $40, $f0, $80, $30, $80, $15, $80, $20
+		.byte	$80, $10, $80, $20, $85, $81, $30, $11, $00, $02, $40, $c0, $03, $80, $30, $80
+		.byte	$15, $80, $20, $80, $10, $80, $20, $80, $20, $80, $10, $80, $20, $85, $81, $20
+		.byte	$41, $cc, $05, $41, $65, $03, $41, $dd, $03, $40, $18, $01, $40, $00, $00, $00
+		.byte	$85, $00, $85
+
 ; read by: music_voices
 instruments:
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00, $11, $07, $97, $06, $00, $00, $00, $80
@@ -6787,10 +6818,10 @@ tune_stop:
 		sta music_state
 		rts 
 
-unused_f2be:
-		.fill	$d3c, $00
 
 ; NMI, reset, IRQ: set at run time
 ; written by: video_init
+.virtual $fffa
 cpu_vectors:
-		.addr	nmi, $0000, charset_hud + $74f
+		.addr	?, ?, ?
+.endv

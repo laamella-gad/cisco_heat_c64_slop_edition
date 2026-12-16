@@ -21,16 +21,13 @@ screen_ram:
 		.fill	1000
 .endv
 
-*=$0800
+*=$1000
 
-unused_0800:
-		.fill	2048, $00
-
-; pushes $101e and returns into viewer_main
+; pushes viewer_main - 1 and returns into viewer_main
 viewer:
-		lda #$10
+		lda #>(viewer_main - 1)
 		pha 
-		lda #$1e
+		lda #<(viewer_main - 1)
 		pha 
 		rts 
 
@@ -56,8 +53,8 @@ l1029:
 		stx vic_irq_enable
 		sty vic_control_1
 		lda #$32
-		ldx #$ee
-		ldy #$10
+		ldx #<irq
+		ldy #>irq
 		sta vic_raster
 		stx irq_vector
 		sty irq_vector + $1
@@ -170,8 +167,8 @@ l10F7:
 d011_table:
 		.fill	238, $3b
 		.byte	$00
-unused_11fb:
-		.fill	3589, $00
+; VIC bank 0 bitmap, fixed by $d018 = $19
+		.fill	$2000 - *, $00
 
 bitmap:
 		.binary	"pic_bitmap.bin"
@@ -187,13 +184,6 @@ colour_ram_colours:
 ; Koala background byte, not used by the viewer (border and background are set to 0)
 background:
 		.byte	$f0
-unused_4711:
-		.fill	22767, $00
-
-*=$c000
-
-unused_c000:
-		.fill	4096, $00
 
 .virtual $d011
 ; written by: viewer_main, irq

@@ -21,7 +21,26 @@ Deflower issue 0198 was filed for a label at an export's start breaking reassemb
 - `pic/`: the loading picture: `pic_packed.asm` (file as loaded), `pic_depack.asm` (its depacker),
   `pic_viewer.asm` (depacked viewer and Koala picture).
 - `bin/`: the tape files and the memory images the sources come from (made with flower).
+- `game/level_data.asm`: the level scripts, road segments and RLE road rows, as source with
+  symbolic pointers (it was the binary `$9000-$b0ff`).
 - `make` builds `cisco_heat.prg` and `pic_viewer.prg` with 64tass; `make run` starts the game in VICE (`sys 4096`).
+
+`game/cisco_run.asm` no longer reassembles to the original bytes. Every address in it is symbolic:
+register pointer pairs (`ldx #<text / ldy #>text`), self-modified operands, split lo/hi tables
+(row tables as `range()` expressions, music patterns and tunes), the KERNAL vectors and the end
+picture copier (code under `.logical $0200`). The unused regions are removed, so the code and its
+tables from `start` ($1000) up float and now end around `$3c80`. Fixed addresses are only where
+the hardware or the code needs them:
+- `$0800`: `playfield_buffer` and the HUD templates, padded up to `start` at `$1000`.
+- `$4000`: VIC bank 1 (charsets, screens, sprites); sprite pointer numbers count from here.
+- `end_picture`: page aligned for its copier, under the I/O (asserted), with `colour_buffer` and
+  the music after it.
+- `$fffa`: the CPU vectors, now virtual (set by `video_init`), so the PRG ends with the music.
+The memory map below gives the original's addresses.
+
+The Deflower `.flo` files (`cisco.flo`, `pic_viewer.flo`, ...) are in the parent workspace
+(`../game`, `../pic`). They describe the original bytes and no longer match these sources, which are
+now edited by hand.
 
 ## Files on the tape image
 
@@ -49,8 +68,8 @@ Crack additions inside the game (left out of a rewrite):
   end picture from `$b100-$dfff` to `$8000-$aeff`. Stands in for the original's tape load of the
   end picture; `end_sequence` calls it. The original's loader parameters at `$2373-$23b4` are zeroed.
 - `$3532 crack_level_skip`: called from the keyboard scan; `←` (`$dc01=$fd`) jumps to `level_complete`.
-- `$3600-$3642` trainer text, `$3700-$374e` trainer: removed from `game/cisco_run.asm` (zero filled,
-  `$353d-$37ff`); `bin/cisco_run.bin` still has them.
+- `$3600-$3642` trainer text, `$3700-$374e` trainer: removed from `game/cisco_run.asm`;
+  `bin/cisco_run.bin` still has them.
 
 ## Memory map (game)
 
@@ -75,7 +94,7 @@ Crack additions inside the game (left out of a rewrite):
 | `$5000`, `$5400` | two screens (double-buffered playfield), sprite pointers at `$53f8`/`$57f8` |
 | `$5800-$7fff` | sprites (`$6000` digits, car shapes from pointer `$8c`) |
 | `$8000-$8fff` | object shapes (char blocks) |
-| `$9000-$b0ff` | level data: script pointer table at `$9000`, 6-byte script records, road segment RLE |
+| `$9000-$b0ff` | level data (`level_data.asm`): script pointer table at `$9000`, 6-byte script records, road segments, RLE rows; an unused script, segment and row |
 | `$b100-$dfff` | crack: end picture (bitmap, screen, colours) stored under the I/O |
 | `$e000-$e4ff` | `colour_buffer`: 64 × 19 colours, copied to colour RAM |
 | `$e500-$f2bd` | music and sound effects player + data |
@@ -196,7 +215,7 @@ Tunes: 6-byte records in `tune_table`; 3 voices, or 2 voices + sound effects on 
 ## Bugs and quirks
 
 - **`find_free_object` ($16d9)**: when no slot is free it loops forever flashing the border (`$16e8`).
-- The original had unused developer code and data, zeroed in `game/cisco_run.asm` (`bin/cisco_run.bin`
+- The original had unused developer code and data, removed from `game/cisco_run.asm` (`bin/cisco_run.bin`
   still has them): a border flash loop ($18dc), a reset handler jumping to the old loader at `$c900`
   ($1d1e), a hex dump of debug counters with its table ($28d5-$2951, $295c-$2966), `screen_on`
   ($2a95), an unreachable `jmp` ($e913), developer text ($0cc0), and $f2be-$fff9.
@@ -226,3 +245,7 @@ verifies with **0 differ, 0 gaps**, and its map lists no unnamed routine or data
   main loop turns the table's entries to `$3b` (bitmap on) a column at a time, two frames per column,
   so the picture opens up. It then loops forever (`wait_forever`); the user loads the game next.
   Bitmap, screen and colours are exported as `pic_bitmap.bin`, `pic_screen.bin`, `pic_colours.bin`.
+  In `pic/pic_viewer.asm` the pushed return address and the IRQ pointer are symbolic and the unused
+  memory around it is dropped: the viewer starts at `$1000`, the bitmap is padded to `$2000` (fixed by
+  `$d018`), screen and colours follow it. `pic_packed.asm` and `pic_depack.asm` stay byte-exact: they
+  describe the tape file as loaded, which runs at fixed addresses (stack, tape buffer).
