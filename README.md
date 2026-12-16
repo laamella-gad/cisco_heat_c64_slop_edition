@@ -7,8 +7,11 @@ full disassembly of the tape release. The source is restored to symbolic, reloca
 assembly, so it can be changed and rebuilt freely. The original redrew the screen about 3 times per second;
 this edition does it about 6 times per second.
 
-Build with `make` (needs 64tass), start in VICE with `make run`. `NOTES.md` has the technical
-notes: memory map, engine, timing and the bugs found.
+**[Download cisco_heat.prg](https://github.com/laamella-gad/cisco_heat_c64_slop_edition/raw/master/cisco_heat.prg)**
+and load it as any program: `LOAD"CISCO_HEAT",8,1` and `RUN`, or autostart it in an emulator.
+
+Build with `make` (needs 64tass and pucrunch), start in VICE with `make run`. `NOTES.md` has the
+technical notes: memory map, engine, timing and the bugs found.
 
 ![The loading picture](gfx/loading_picture.png)
 

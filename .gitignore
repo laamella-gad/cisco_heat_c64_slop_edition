@@ -1,2 +1,3 @@
 *.prg
+!cisco_heat.prg
 .idea/

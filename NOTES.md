@@ -11,7 +11,9 @@ disassemblies are no longer kept; the sources are now edited by hand.
   `pic_viewer.asm` (depacked viewer and Koala picture).
 - `game/level_data.asm`: the level scripts, road segments and RLE road rows, as source with
   symbolic pointers (it was the binary `$9000-$b0ff`).
-- `make` builds `cisco_heat.prg` and `pic_viewer.prg` with 64tass; `make run` starts the game in VICE (`sys 4096`).
+- `make` builds `cisco_heat_raw.prg` and `pic_viewer.prg` with 64tass. The raw game fills
+  `$0800-$f2ba`, through the I/O area, so it is packed with pucrunch into `cisco_heat.prg`
+  (loads at `$0801`; `RUN` unpacks it and jumps to `$1000`). `make run` autostarts that in VICE.
 
 `game/cisco_run.asm` no longer reassembles to the original bytes. Every address in it is symbolic:
 register pointer pairs (`ldx #<text / ldy #>text`), self-modified operands, split lo/hi tables
