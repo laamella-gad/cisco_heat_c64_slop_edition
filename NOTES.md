@@ -126,20 +126,32 @@ Sprite blocks are 50 bytes (mc1, mc2, 8 colours, 8 pointers, 8 x lo/hi pairs, 8 
 
 **Timing**: the only sync is in `copy_colours`, which busy-waits for raster `$b0` before copying
 `colour_buffer` to colour RAM, so a pass always takes a whole number of frames. A pass is far
-more than one frame (PAL frame = 19656 cycles, ~17k left after badlines and IRQs). Measured with flower
-on the first main loop pass after `level_init` (speed 0, no IRQs, so in-play numbers differ):
+more than one frame (PAL frame = 19656 cycles, ~17k left after badlines and IRQs).
+
+Measured in VICE with an instrumented build: CIA2 timer B counting timer A underflows (256-cycle
+ticks) around each `jsr` of the main loop, summed over the first 48 passes after `restart_level`.
+The key wait was skipped and the joystick held up in top gear (speed reached 30 of `$aa`, no
+steering). The times are wall clock, so they include the raster IRQ's share. Cycles per pass:
 
 | step | cycles |
 |---|---|
-| `update_hud` | 5990 |
-| `fill_colour_buffer` | 3424 |
-| `road_advance` ×2 | 2 × 20838 |
-| `draw_backdrop` | 11441 |
-| `build_sprites` | 50548 |
-| `copy_playfield` | 13351 |
-| `copy_colours` (incl. raster wait) | 16864 |
+| `read_keys` | 85 |
+| `update_hud` | 13509 |
+| `fill_colour_buffer` | 5440 |
+| `road_advance` (1st) | 37936 |
+| `road_advance` (2nd) | 32992 |
+| `draw_backdrop` | 18032 |
+| `build_sprites` | 86896 |
+| `copy_playfield` | 22107 |
+| `copy_colours` (incl. raster wait) | 19792 |
+| `run_object_handlers` (1st) | 50480 |
+| `run_object_handlers` (2nd) | 5216 |
+| `message_tick` | 1733 |
+| `check_level_end`, `bonus_message`, `out_of_time` | 181 |
 
-About 140k cycles, 7 frames, or ~7 fps at 50 Hz (object handlers not measured: at the start they wait for the IRQ).
+About 294k cycles a pass. The IRQ frame counter agrees: 724 frames in 48 passes, ~15 frames a pass,
+or ~3.3 fps at 50 Hz. The first `run_object_handlers` probably includes the start lights
+(`light_sequence` waits for frames), so its share in normal driving is lower.
 Why:
 - `build_sprites` sorts objects by distance by brute force: for each distance from `sprite_limit`
   (`$37`) down to 0 it walks all `$23` slots, 56 × 35 = 1960 slot checks a pass, whatever the
