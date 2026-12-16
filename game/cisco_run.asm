@@ -1290,7 +1290,7 @@ l16D1:
 		bne l16D1
 		rts 
 
-; BUG: flashes the border forever when all slots are taken
+; X = free slot, or 0 with Z set when all are taken (slot 0 is never used: the caller skips it)
 find_free_object:
 		ldx #$23
 l16DB:
@@ -1301,12 +1301,6 @@ l16DB:
 l16E3:
 		txa 
 		sta obj_index
-		bne l16EE
-l16E8:
-		inc border_color
-		jmp l16E8
-
-l16EE:
 		rts 
 
 ; A type, X flags, new_obj_distance
@@ -2281,6 +2275,7 @@ band_raster_line:
 		asl 
 		asl 
 		asl 
+		clc 
 		adc #$32
 		cmp #$62
 		bcc l1EA4

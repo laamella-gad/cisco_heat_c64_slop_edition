@@ -198,15 +198,16 @@ Tunes: 6-byte records in `tune_table`; 3 voices, or 2 voices + sound effects on 
 
 ## Bugs and quirks
 
-- **`find_free_object` ($16d9)**: when no slot is free it loops forever flashing the border (`$16e8`).
+- **`find_free_object` ($16d9)**: when no slot was free it looped forever flashing the border (`$16e8`).
+  Fixed: it returns slot 0, which `create_object` already treats as "no object".
 - The original had unused developer code and data, removed from `game/cisco_run.asm` (still in the
   original and in git history): a border flash loop ($18dc), a reset handler jumping to the old loader at `$c900`
   ($1d1e), a hex dump of debug counters with its table ($28d5-$2951, $295c-$2966), `screen_on`
   ($2a95), an unreachable `jmp` ($e913), developer text ($0cc0), and $f2be-$fff9.
   `obj_barrier` still increments `debug_barrier_count`, which nothing reads.
 - `$e8d6 bit $11a9`: a BIT skip hiding `lda #$11`, not a reference.
-- `band_raster_line` adds `#$32` after three `asl` without `clc`: the carry from the last shift
-  can push a band one raster line down.
+- `band_raster_line` added `#$32` after three `asl` without `clc`: the carry from the last shift
+  could push a band one raster line down. Fixed.
 - `copy_colours` spins on the raster: CPU time is wasted waiting each frame.
 
 ## Loading picture (`pic/`)
