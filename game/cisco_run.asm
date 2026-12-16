@@ -252,7 +252,6 @@ main_loop:
 		jsr copy_playfield
 		jsr copy_colours
 		jsr run_object_handlers
-		jsr run_object_handlers
 		jsr message_tick
 		jsr check_level_end
 		jsr bonus_message
