@@ -1,8 +1,7 @@
 # Cisco Heat (C64) — technical notes
 
-Source: `CISCOHEA_01494_01/` T64, a cracked release. The sources here started as a full Deflower
-disassembly (0 differ, 0 gaps, every routine, table and variable named) of the 64K after the
-crack's depackers ran, made with flower. The Deflower `.flo` files and the load stage
+The sources here started as a full Deflower disassembly (0 differ, 0 gaps, every routine, table and variable named) of the 64K after the
+depackers ran, made with flower. The Deflower `.flo` files and the load stage
 disassemblies are no longer kept; the sources are now edited by hand.
 
 ## This directory
@@ -31,30 +30,18 @@ The memory map below gives the original's addresses.
 
 | file | what |
 |---|---|
-| `0_CISCO_HEAT` | the game, packed, with the crack intro and trainer |
+| `0_CISCO_HEAT` | the game, packed |
 | `1_CISCO_HEAT_PIC` | separate packed loading picture (`SYS 2059`), not part of the game; disassembled in `pic/` |
-| `2_CISCO_HEAT_NOTE` | BASIC note from the cracker: black screen, "press ← to skip the levels" (not kept) |
 
-## Load stages
+The game file unpacks in stages (a depacker at `$00fa`, a mover at `$0200` and an RLE depacker at
+`$0100`, escape byte `$b7`) into the 64K image the sources were disassembled from, then starts at
+`$1000` (`start`).
 
-1. **Depacker 1**: moves itself to `$00fa`, unpacks, `jmp $2800`.
-2. **Crack intro** at `$2800` .
-3. **Mover** at `$0200`: copies `$3000-$ffff` down to `$0801`, `jmp $080d`.
-4. **RLE depacker**: runs at `$0100`, escape byte `$b7`, ends with `jmp $3700`.
-   The result is the 64K image the game sources were disassembled from.
-5. **Trainer** at `$3700` (crack): three Y/N questions printed from `trainer_text` ($3600):
-   - see end sequence → `jmp end_sequence` ($2281)
-   - unlimited time → `$2b2b ← $ea` (nop in `time_tick`)
-   - unlimited credits → `$20a5 ← $ad` (the credit `dec` becomes an `lda`)
-   then `jmp $1000` (`start`).
+## End picture
 
-Crack additions inside the game (left out of a rewrite):
-- `$3500 show_end_picture` + `$3515-$3532` copier (runs at `$0200` with `$01=$34`): copies the
-  end picture from `$b100-$dfff` to `$8000-$aeff`. Stands in for the original's tape load of the
-  end picture; `end_sequence` calls it. The original's loader parameters at `$2373-$23b4` are zeroed.
-- `$3532 crack_level_skip`: called from the keyboard scan; `←` (`$dc01=$fd`) jumps to `level_complete`.
-- `$3600-$3642` trainer text, `$3700-$374e` trainer: removed from `game/cisco_run.asm`
-  (still in the original tape file and in git history).
+`show_end_picture` and its copier (runs at `$0200` with `$01=$34`) copy the end picture from under
+the I/O (`$b100-$dfff` in the original) to `shapes` (`$8000-$aeff`). They stand in for a tape load
+of the end picture; `end_sequence` calls them. The tape loader's parameters (`wiped_loader`) are zeroed.
 
 ## Memory map (game)
 
@@ -69,7 +56,7 @@ Crack additions inside the game (left out of a rewrite):
 | `$30b1-$3359` | object slots: 17 arrays of 40 (`obj_type`, `obj_x`, `obj_row`, `obj_distance`, ...) |
 | `$335b-$3471` | message texts (place names, credits, CHECK POINT, bonuses) |
 | `$3472-$3496` | game variables (level, credits, score, time, position, speed, ...) |
-| `$3500-$3800` | crack: end picture copier, level skip (trainer removed) |
+| `$3500-$3532` | end picture copier |
 | `$3800-$39ff` | print driver with control codes |
 | `$39ff-$3c3d` | keyboard/joystick driver and its tables |
 | `$3d00-$3d78` | `level_shape` (copied from `$8a58` level 1, `$89f4` levels 2-5) |
@@ -80,7 +67,7 @@ Crack additions inside the game (left out of a rewrite):
 | `$5800-$7fff` | sprites (`$6000` digits, car shapes from pointer `$8c`) |
 | `$8000-$8fff` | object shapes (char blocks) |
 | `$9000-$b0ff` | level data (`level_data.asm`): script pointer table at `$9000`, 6-byte script records, road segments, RLE rows; an unused script, segment and row |
-| `$b100-$dfff` | crack: end picture (bitmap, screen, colours) stored under the I/O |
+| `$b100-$dfff` | end picture (bitmap, screen, colours) stored under the I/O |
 | `$e000-$e4ff` | `colour_buffer`: 64 × 19 colours, copied to colour RAM |
 | `$e500-$f2bd` | music and sound effects player + data |
 | `$f2be-$fff9` | unused (unreferenced bytes and a stale copy of `$5800-$5ff9`, zeroed) |

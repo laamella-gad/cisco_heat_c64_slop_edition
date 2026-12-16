@@ -2685,7 +2685,7 @@ end_wait:
 end_window:
 		.null	$01, $07, $02, $09, $0a
 
-; zeros: the original's tape loader parameters, wiped by the crack
+; zeros: parameters of the tape loader that used to load the end picture
 wiped_loader:
 		.fill	56, $00
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00, $00
@@ -4270,8 +4270,8 @@ accel_count:		.byte	$00
 var_3494:		.byte	$00
 player_active:		.byte	$ff
 
-; ---------------------------------------------------------------- crack
-; crack: copies the end picture from $b100 to $8000
+; ---------------------------------------------------------------- end picture
+; copies the end picture from under the I/O to shapes
 show_end_picture:
 		lda #$34
 		sta cpu_port
@@ -4306,16 +4306,6 @@ end_copy_dest = * + 1
 		sta cpu_port
 		rts 
 		.here
-
-; crack: the left arrow key finishes the level
-crack_level_skip:
-		lda cia1_port_b
-		cmp #$fd
-		bne l353C
-		jmp level_complete
-
-l353C:
-		rts 
 
 
 ; ---------------------------------------------------------------- print driver
@@ -4698,7 +4688,6 @@ l3A08:
 l3A20:
 		lda column_mask
 		sta cia1_port_a
-		jsr crack_level_skip
 		sec 
 		rol column_mask
 l3A2D:

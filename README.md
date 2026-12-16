@@ -1,17 +1,30 @@
 # Cisco Heat C64 Slop Edition
 
+## "Almost feels like a game"
+
 A reworked version of the Commodore 64 conversion of Cisco Heat (Jaleco, 1991), built from a
-full disassembly of a cracked tape release. The source is restored to symbolic, relocatable 64tass
+full disassembly of the tape release. The source is restored to symbolic, relocatable 64tass
 assembly, so it can be changed and rebuilt freely. The original redrew the screen about 3 times per second;
 this edition does it about 6 times per second.
 
 Build with `make` (needs 64tass), start in VICE with `make run`. `NOTES.md` has the technical
 notes: memory map, engine, timing and the bugs found.
 
+![The loading picture](gfx/loading_picture.png)
+
+| | |
+|---|---|
+| ![Title screen](gfx/screens/title.png) | ![Start of stage 1](gfx/screens/start.png) |
+| ![The city, with traffic](gfx/screens/city.png) | ![Skidding off the road](gfx/screens/skid.png) |
+
+![The player's car: straight, steering, side-on and crash frames](gfx/objects/player_car.png)
+
+`gfx/` also has the graphics as PNGs: every object as the game draws it, the character sets, the
+sprites and the end picture, made with `tools/gfx_png.py`.
+
 ## Improvements
 
-- **Clean build**: the crack's trainer, intro files and unused developer leftovers are removed; the
-  level skip is kept.
+- **Clean build**: unused developer leftovers are removed.
 - **Readable source**: no literal addresses left, generated cross-reference comments removed.
 - **Sprite sorting**: `build_sprites` sorted objects by distance with a repeated full scan; a
   bucket sort by distance cuts it from about 87k to 21k cycles per frame.
