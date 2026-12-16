@@ -1,4 +1,3 @@
-; jumped to by: depack_start
 depack_entry = $03ae
 
 *=$0801
@@ -12,7 +11,6 @@ depack_start:
 		ldx #$00
 		sei 
 		stx $01
-; jumped to by: depack_start
 l0810:
 		lda packed_data, x
 		sta @w $00fa, x
@@ -20,7 +18,6 @@ l0810:
 		bcs l0820
 		lda packed_data + $f2, x
 		sta $0334, x
-; jumped to by: depack_start
 l0820:
 		dex 
 		bne l0810
@@ -32,7 +29,6 @@ l0820:
 		jmp depack_entry
 
 ; $082e-$092d and $0920-$09c7 hold the depacker parts as well
-; read by: depack_start
 packed_data:
 		.byte	$1c, $f0, $85, $28, $b9, $22, $20, $74, $03, $90, $4c, $20, $74, $03, $b0, $04
 		.byte	$a9, $01, $d0, $2e, $20, $34, $03, $c9, $03, $f0, $05, $18, $69, $02, $d0, $22

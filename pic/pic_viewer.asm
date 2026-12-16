@@ -1,22 +1,17 @@
-; called by: viewer_main
 kernal_clear_screen = $e544
 
 ; restores A, X and Y and returns from the interrupt
-; jumped to by: irq
 kernal_irq_exit = $ea81
 
 .virtual $0286
-; written by: viewer_main
 text_color:		.byte	?
 .endv
 
 .virtual $0314
-; written by: viewer_main
 irq_vector:		.addr	?
 .endv
 
 .virtual $0400
-; written by: viewer_main
 screen_ram:
 		.fill	1000
 .endv
@@ -39,7 +34,6 @@ viewer_main:
 		lda #$00
 		sta text_color
 		sta vic_control_1
-; jumped to by: viewer_main
 l1029:
 		sta border_color, x
 		dex 
@@ -66,7 +60,6 @@ l1029:
 		sty cia2_port_a
 		cli 
 		ldx #$00
-; jumped to by: viewer_main
 l1063:
 		lda colour_ram_colours, x
 		sta color_ram, x
@@ -87,7 +80,6 @@ l1063:
 		inx 
 		bne l1063
 		ldx #$00
-; jumped to by: viewer_main
 l1098:
 		lda #$3b
 		sta d011_table + $27, x
@@ -96,7 +88,6 @@ l1098:
 		sta d011_table + $9f, x
 		sta d011_table + $c7, x
 		ldy #$00
-; jumped to by: viewer_main
 l10AB:
 		lda d011_table + $1, y
 		sta d011_table, y
@@ -112,7 +103,6 @@ l10AB:
 		cpy #$27
 		bne l10AB
 		lda #$02
-; jumped to by: viewer_main
 l10D0:
 		pha 
 		jsr wait_lines
@@ -127,15 +117,12 @@ wait_forever:
 		jmp wait_forever
 
 ; wait for raster $30, then a short delay
-; called by: viewer_main
 wait_lines:
 		ldy #$30
 		tya 
-; jumped to by: wait_lines
 l10E5:
 		cmp vic_raster
 		bne l10E5
-; jumped to by: wait_lines
 l10EA:
 		dey 
 		bne l10EA
@@ -145,11 +132,9 @@ l10EA:
 irq:
 		ldx #$00
 		ldy vic_raster
-; jumped to by: irq
 l10F3:
 		iny 
 		lda d011_table, x
-; jumped to by: irq
 l10F7:
 		cpy vic_raster
 		bne l10F7
@@ -162,8 +147,6 @@ l10F7:
 		jmp kernal_irq_exit
 
 ; 5 rows of 40, 200 used
-; read by: viewer_main, irq
-; written by: viewer_main
 d011_table:
 		.fill	238, $3b
 		.byte	$00
@@ -173,11 +156,9 @@ d011_table:
 bitmap:
 		.binary	"pic_bitmap.bin"
 
-; read by: viewer_main
 screen_colours:
 		.binary	"pic_screen.bin"
 
-; read by: viewer_main
 colour_ram_colours:
 		.binary	"pic_colours.bin"
 
@@ -186,45 +167,34 @@ background:
 		.byte	$f0
 
 .virtual $d011
-; written by: viewer_main, irq
 vic_control_1:		.byte	?
-; read by: wait_lines, irq
-; written by: viewer_main
 vic_raster:		.byte	?
 .endv
 
 .virtual $d016
-; written by: viewer_main
 vic_control_2:		.byte	?
 .endv
 
 .virtual $d018
-; written by: viewer_main
 vic_memory_setup:		.byte	?
-; written by: irq
 vic_irq_status:		.byte	?
-; written by: viewer_main
 vic_irq_enable:		.byte	?
 .endv
 
 .virtual $d020
-; written by: viewer_main
 border_color:		.byte	?
 .endv
 
 .virtual $d800
-; written by: viewer_main
 color_ram:
 		.fill	1000
 .endv
 
 .virtual $dc0d
-; written by: viewer_main
 cia1_irq_control:		.byte	?
 .endv
 
 .virtual $dd00
 ; the VIC bank in bits 0-1
-; written by: viewer_main
 cia2_port_a:		.byte	?
 .endv

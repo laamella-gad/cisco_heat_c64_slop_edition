@@ -1,5 +1,4 @@
 ; KERNAL IRQ handler, used while the end sequence runs with $01=$37
-; jumped to by: irq_chain_2
 kernal_irq = $ea31
 kernal_irq_vector = $0314
 kernal_nmi_vector = $0318
@@ -8,265 +7,126 @@ kernal_chrout_vector = $0326
 
 .virtual $0001
 ; ---------------------------------------------------------------- zero page (rest)
-; written by: clear_variables, video_init, end_sequence, show_end_picture
 cpu_port:		.byte	?
 ; current level script record
-; read by: next_script_record
-; written by: next_script_record, start_level_script
 script_ptr:		.addr	?
-; read by: next_script_record
-; written by: next_script_record
 segment_ptr:		.addr	?
 ; ---------------------------------------------------------------- zero page
 ; destination row while decoding a road row
-; read by: decode_road_row, set_object_x, find_road_edge, skid_tick
-; written by: decode_road_row, object_row_ptr
 row_dest_ptr:		.addr	?
 .endv
 
 .virtual $000a
 ; read pointer into the level's road segment data
-; read by: decode_road_row
-; written by: next_script_record, decode_road_row
 road_data_ptr:		.addr	?
-; read by: draw_object_shape, script_event_flags
-; written by: draw_object_shape, script_event_flags
 script_offset:		.byte	?
 .endv
 
 .virtual $000e
-; modified by: irq_hud
 irq_frames:		.byte	?
 .endv
 
 .virtual $0011
 ; 0 low, 1 high
-; read by: player_control, toggle_gear
-; written by: level_init, toggle_gear
 gear:		.byte	?
-; read by: to_decimal
-; written by: to_decimal
-; modified by: to_decimal
 digit_count:		.byte	?
 .endv
 
 .virtual $0014
 ; set by the IRQ at the top of every frame
-; written by: irq_hud
 frame_done:		.byte	?
 .endv
 
 .virtual $0016
-; read by: band_raster_line
-; written by: game_init, irq_hud
 raster_temp:		.byte	?
-; read by: build_sprites, update_object_frame
-; written by: game_init
 sprite_limit:		.byte	?
-; read by: irq_hud
-; written by: irq_hud
-; modified by: build_sprites
 back_sprites_ready:		.byte	?
 ; distance given to create_object
-; read by: create_object
-; written by: run_event_timers, create_lights, event_spawn_car_4, event_spawn_car_12, event_spawn_car_13, event_spawn_car_3, event_spawn_obstacle_5, event_spawn_obstacle_6, event_spawn_obstacle_7, event_spawn_obstacle_8, event_spawn_obstacle_9, event_spawn_obstacle_10, event_spawn_car_1, event_spawn_car_11, event_spawn_car_2, event_spawn_player, event_spawn_rival, event_spawn_bonus_marker, event_spawn_checkpoint, event_spawn_ramp, event_spawn_slow_patch, event_spawn_hazard, event_spawn_barrier, create_backdrop, event_spawn_traffic
 new_obj_distance:		.byte	?
 .endv
 
 .virtual $001b
-; read by: create_object
-; written by: create_object
 new_obj_type:		.byte	?
-; read by: create_object
-; written by: create_object
 new_obj_flags:		.byte	?
 .endv
 
 .virtual $001e
-; read by: draw_object_shape, blit_rect
-; written by: copy_playfield, draw_object_shape
 blit_width:		.byte	?
-; read by: blit_rect
-; written by: copy_playfield, draw_object_shape, ctl_clear_window
-; modified by: draw_object_shape, ctl_clear_window
 blit_rows:		.byte	?
 .endv
 
 .virtual $0022
-; read by: draw_object_shape, player_control, obj_start_lights, play_sfx
-; written by: draw_backdrop, move_objects, build_sprites, find_free_object, run_object_handlers
 obj_index:		.byte	?
 ; target of jmp_vector
-; read by: script_run_event, jmp_vector, print_run_control
-; written by: get_event_handler, run_object_handlers, print_run_control
 jump_vector:		.addr	?
-; read by: build_sprites
-; written by: build_sprites
-; modified by: build_sprites
 sprites_left:		.byte	?
-; read by: draw_object_shape, scale_position, update_object_frame, set_object_x, slow_down, position_bonus, set_player_frame, light_sequence, times_3
-; written by: draw_object_shape, scale_position, update_object_frame, set_object_x, slow_down, position_bonus, set_player_frame, light_sequence, times_3
 temp:		.byte	?
-; read by: scale_position, position_bonus
-; written by: scale_position, position_bonus
-; modified by: scale_position
 temp_hi:		.byte	?
 .endv
 
 .virtual $0030
-; read by: script_event_flags, script_timer_event
-; written by: next_script_record
 script_flags:		.byte	?
-; read by: script_run_event, show_message
-; written by: next_script_record, bonus_message
 script_message:		.byte	?
-; read by: script_set_colours, script_event_176d, script_timer_event
-; written by: next_script_record
 script_param:		.byte	?
-; read by: blit_rect
-; written by: copy_playfield, draw_object_shape
 blit_dest_step:		.byte	?
-; read by: copy_memory, blit_rect, ctl_substring, print_string, skip_strings
-; written by: copy_playfield, draw_object_shape, load_level_graphics, draw_hud, end_sequence, blit_object, ctl_substring, print_string, skip_strings
-; modified by: copy_memory, print_string
 blit_src:		.addr	?
-; read by: fill_memory, copy_memory, blit_object, blit_rect
-; written by: copy_playfield, draw_object_shape, clear_variables, load_level_graphics, clear_objects, draw_hud, failed_screen, end_sequence, blit_object
-; modified by: fill_memory, copy_memory
 blit_dest:		.addr	?
-; read by: draw_object_shape, update_object_frame, set_player_frame
-; written by: draw_object_shape, update_object_frame, set_player_frame
 obj_frame_ptr:		.addr	?
 .endv
 
 .virtual $003c
 unused_003c:		.addr	?
-; written by: fill_memory, copy_memory
-; modified by: fill_memory, copy_memory
 fill_pages:		.byte	?
-; read by: blit_rect
-; written by: copy_playfield, draw_object_shape
 blit_src_step:		.byte	?
 ; 24 bit number to convert
-; read by: to_decimal
-; written by: to_decimal
-; modified by: divide_by_10
 number_lo:		.byte	?
-; read by: to_decimal
-; written by: to_decimal
-; modified by: divide_by_10
 number_mid:		.byte	?
-; read by: to_decimal
-; written by: to_decimal
-; modified by: divide_by_10
 number_hi:		.byte	?
 .endv
 
 .virtual $0044
-; read by: divide_by_10
-; written by: divide_by_10
 div_remainder:		.byte	?
-; read by: to_decimal
-; written by: update_score, show_speed, time_count
 min_digits:		.byte	?
-; read by: ctl_clear_window, put_char
-; written by: ctl_newline
 print_screen_ptr:		.addr	?
-; read by: put_char
-; written by: ctl_newline
 print_colour_ptr:		.addr	?
-; read by: ctl_clear_window
-; written by: ctl_clear_window
 window_row_ptr:		.addr	?
-; read by: load_sprite_block
-; written by: load_sprite_block
 sprite_block_ptr:		.addr	?
-; read by: load_sprite_block
-; written by: load_sprite_block
-; modified by: load_sprite_block
 sprite_x_msb:		.byte	?
-; written by: player_control
-; modified by: player_control
 joy_bits:		.byte	?
 ; object slot of the player's car
-; read by: skid_tick, draw_skid_marks
-; written by: event_spawn_player
 player_slot:		.byte	?
-; read by: test_collision
-; written by: event_spawn_player
 player_created:		.byte	?
-; read by: draw_skid_marks, test_collision
-; written by: player_reset
 player_x:		.byte	?
-; read by: test_collision
-; written by: player_reset
 player_y:		.byte	?
-; read by: test_collision
-; written by: test_collision
 collide_dx:		.byte	?
-; written by: test_collision
 collide_dy:		.byte	?
-; read by: check_level_end, obj_player
-; written by: level_init
-; modified by: next_script_record, obj_checkpoint
 checkpoints_left:		.byte	?
-; read by: position_bonus, position_bonus_screen, multiply_16x8
-; written by: multiply_16x8
 mul_operand:		.word	?
-; read by: multiply_16x8
-; written by: position_bonus, position_bonus_screen
-; modified by: multiply_16x8
 mul_result:		.long	?
-; read by: main_loop, read_keys
-; written by: read_keys
 paused:		.byte	?
-; read by: draw_skid_marks
-; written by: draw_skid_marks
 skid_ptr:		.addr	?
 ; bit 7: playfield shown from $5400, else $5000
-; read by: copy_playfield, irq_playfield
-; written by: copy_playfield
 screen_buffer:		.byte	?
-; read by: irq_hud
-; written by: irq_hud
-; modified by: copy_playfield
 splits_dirty:		.byte	?
-; read by: draw_backdrop, set_object_row, irq_hud
-; written by: decode_road_row, game_init
 road_rows:		.byte	?
-; read by: read_keys
-; written by: read_keys
 music_off:		.byte	?
-; read by: out_of_time
-; written by: out_of_time
-; modified by: obj_player
 continue_timer:		.byte	?
 .endv
 
 .virtual $00a7
-; read by: music_voices, music_tune_2
-; written by: music_voices, music_tune_2
 music_ptr_1:		.addr	?
-; read by: music_voices
-; written by: music_voices
 music_ptr_2:		.addr	?
-; read by: music_voices
-; written by: music_voices
 music_ptr_3:		.addr	?
 .endv
 
 .virtual $00f0
-; read by: rival_wander
 wander_mask:		.byte	?
 .endv
-; jumped to by: show_end_picture
-; written by: show_end_picture
 end_copier_ram = $0200
 *=$0800
 
 ; ---------------------------------------------------------------- $0800-$1000
 ; 19 rows of 64 characters: the road as decoded from the level data, before scrolling
-; read by: decode_road_row
 playfield_buffer:
 		.fill	80, $20
 		.byte	$e5, $e5, $e5, $e5, $e5, $e6, $e6, $e6, $e6, $e6, $e5, $e5, $e5, $e5, $e5, $e5
@@ -349,7 +209,6 @@ hud_screen_template:
 		.byte	$59, $5a, $5b, $5c, $5d, $5e, $5f, $60, $61, $62, $63, $64, $65, $66, $67, $68
 		.byte	$69, $4f, $6a, $6b, $6c, $53, $13, $13, $13, $13, $13, $13
 ; 25 characters, where messages are printed
-; read by: restore_status_line
 status_line = hud_screen_template + $d1
 
 hud_colour_template:
@@ -359,7 +218,6 @@ hud_colour_template:
 		.fill	45, $0a
 		.fill	48, $0b
 		.fill	31, $0b
-; read by: restore_status_line
 status_line_colour = hud_colour_template + $d1
 
 ; $cc fill
@@ -368,10 +226,8 @@ unused_0ee2:
 		.byte	$00
 
 ; ---------------------------------------------------------------- main
-; jumped to by: game_over
 start:
 		jsr new_game
-; jumped to by: wait_any_key_to_start, level_complete, use_credit
 restart_level:
 		sei 
 		ldx #$ff
@@ -400,11 +256,9 @@ main_loop:
 		jsr check_level_end
 		jsr bonus_message
 		jsr out_of_time
-; jumped to by: main_loop
 l1048:
 		jmp main_loop
 
-; called by: obj_start_lights
 wait_any_key_to_start:
 		ldx #<any_key_text
 		ldy #>any_key_text
@@ -415,7 +269,6 @@ wait_any_key_to_start:
 		jsr title_screen
 		jmp restart_level
 
-; jumped to by: wait_any_key_to_start
 l1060:
 		jsr wait_key
 		jmp restore_status_line
@@ -424,7 +277,6 @@ any_key_text:
 		.null	$01, $07, " ANY KEY TO START "
 
 ; M music, space fire (sfx), P pause
-; called by: main_loop
 read_keys:
 		lda #$00
 		sta fire_pressed
@@ -439,11 +291,9 @@ read_keys:
 		lda paused
 		eor #$ff
 		sta paused
-; jumped to by: read_keys
 l1097:
 		rts 
 
-; jumped to by: read_keys
 l1098:
 		inc fire_pressed
 		lda time_lo
@@ -452,7 +302,6 @@ l1098:
 		adc #$1b
 		jmp music_sfx
 
-; jumped to by: read_keys
 l10A6:
 		lda music_off
 		beq l10B5
@@ -462,14 +311,12 @@ l10A6:
 		lda #$02
 		jmp music_init
 
-; jumped to by: read_keys
 l10B5:
 		lda music_off
 		eor #$ff
 		sta music_off
 		jmp music_stop
 
-; called by: main_loop
 road_advance:
 		lda speed
 		beq next_segment_row
@@ -484,7 +331,6 @@ road_advance:
 		jsr skid_tick
 		jsr move_objects
 		jsr run_event_timers
-; jumped to by: next_segment_row
 l10DE:
 		lda segment_state
 		beq next_script_record
@@ -492,20 +338,15 @@ l10DE:
 		beq l1134
 		dec segment_count
 		bmi l10EF
-; called by: next_script_record
-; jumped to by: road_advance
 next_segment_row:
 		jmp decode_road_row
 
-; jumped to by: road_advance
 l10EF:
 		lda #$00
 		sta segment_state
 		beq l10DE
 		rts 
 
-; called by: restart_level
-; jumped to by: road_advance
 next_script_record:
 		ldy #$00
 		sty var_3486
@@ -517,7 +358,6 @@ next_script_record:
 		dec checkpoints_left
 		jmp start_level_script
 
-; jumped to by: next_script_record
 l110A:
 		sta segment_ptr + $1
 		iny 
@@ -542,7 +382,6 @@ l110A:
 		lda script_ptr + $1
 		adc #$00
 		sta script_ptr + $1
-; jumped to by: road_advance
 l1134:
 		ldy #$01
 		lda (segment_ptr), y
@@ -550,7 +389,6 @@ l1134:
 		inc segment_state
 		rts 
 
-; jumped to by: next_script_record
 l113E:
 		sta road_data_ptr + $1
 		dey 
@@ -566,13 +404,10 @@ l113E:
 		sta segment_ptr + $1
 		rts 
 
-; read by: update_score
-; modified by: road_advance
 road_rle_state:
 		.byte	$00
 
 ; RLE row into playfield_buffer, counts road_rows
-; jumped to by: next_segment_row
 decode_road_row:
 		lda #<playfield_buffer
 		sta row_dest_ptr
@@ -582,7 +417,6 @@ decode_road_row:
 		pha 
 		lda road_data_ptr + $1
 		pha 
-; jumped to by: decode_road_row
 l1165:
 		ldy #$00
 		lda (road_data_ptr), y
@@ -597,15 +431,10 @@ l1165:
 		lda #>playfield_buffer
 		sta road_scan_ptr_hi
 		ldy #$00
-; jumped to by: decode_road_row
 l117F:
 ; self-modified operand of the lda at $117f
-; read by: decode_road_row
-; written by: decode_road_row
 road_scan_ptr = * + 1
 ; ---------------------------------------------------------------- remaining names
-; read by: decode_road_row
-; written by: decode_road_row
 road_scan_ptr_hi = * + 2
 		lda playfield_buffer + $240	; operand set by decode_road_row
 		cmp #$20
@@ -619,12 +448,10 @@ road_scan_ptr_hi = * + 2
 		sta road_scan_ptr_hi
 		iny 
 		bne l117F
-; jumped to by: decode_road_row
 l119A:
 		sty road_rows
 		rts 
 
-; jumped to by: decode_road_row
 l119D:
 		pha 
 		iny 
@@ -640,7 +467,6 @@ l119D:
 		sta road_data_ptr + $1
 		ldy #$00
 		pla 
-; jumped to by: decode_road_row
 l11B2:
 		sta (row_dest_ptr), y
 		iny 
@@ -655,7 +481,6 @@ l11B2:
 		sta row_dest_ptr + $1
 		jmp l1165
 
-; called by: main_loop
 draw_backdrop:
 		ldx backdrop_slot
 		beq l11DC
@@ -665,12 +490,10 @@ draw_backdrop:
 		lda scroll_x
 		sta obj_x, x
 		jsr draw_object_shape
-; jumped to by: draw_backdrop
 l11DC:
 		rts 
 
 ; back buffer screen, then flip screen_buffer
-; called by: main_loop
 copy_playfield:
 		lda #<playfield_buffer
 		clc 
@@ -687,13 +510,11 @@ copy_playfield:
 		lda #>(screen_1 + $f4)
 		sta blit_dest + $1
 		bne l1202
-; jumped to by: copy_playfield
 l11FA:
 		lda #<(screen_0 + $f4)
 		sta blit_dest
 		lda #>(screen_0 + $f4)
 		sta blit_dest + $1
-; jumped to by: copy_playfield
 l1202:
 		lda #$20
 		sta blit_width
@@ -711,14 +532,12 @@ l1202:
 		rts 
 
 ; colour_buffer to colour RAM
-; called by: main_loop
 copy_colours:
 		lda vic_raster
 		cmp #$b0
 		bne copy_colours
 		ldx scroll_x
 		ldy #$00
-; jumped to by: copy_colours
 l1229:
 		lda colour_buffer, x
 		sta color_ram + $f4, y
@@ -764,10 +583,8 @@ l1229:
 		bne l1229
 		rts 
 
-; called by: road_advance
 move_objects:
 		ldx #$23
-; jumped to by: move_objects
 l12A4:
 		stx obj_index
 		lda obj_type, x
@@ -789,7 +606,6 @@ l12A4:
 		sta obj_distance_hi, x
 		jmp l12E3
 
-; jumped to by: move_objects
 l12D1:
 		lda obj_distance, x
 		sec 
@@ -799,19 +615,15 @@ l12D1:
 		lda #$00
 		sta obj_type, x
 		beq l12E6
-; jumped to by: move_objects
 l12E3:
 		jsr update_object_frame
-; jumped to by: move_objects
 l12E6:
 		dex 
 		bne l12A4
 		jsr animate_bands
 		jsr animate_bands
-; called by: move_objects
 animate_bands:
 		ldx #$ff
-; jumped to by: animate_bands
 l12F1:
 		inx 
 		lda band_positions, x
@@ -819,14 +631,12 @@ l12F1:
 		beq l1305
 		sec 
 		sbc #$01
-; jumped to by: animate_bands
 l12FC:
 		sta band_positions, x
 		bpl l12F1
 		lda #$00
 		beq l12FC
 
-; jumped to by: animate_bands
 l1305:
 		lda band_positions
 		cmp #$19
@@ -845,14 +655,11 @@ l1305:
 		sta band_positions + $5
 		lda #$05
 		sta band_positions + $6
-; jumped to by: animate_bands
 l132F:
 		rts 
 
-; called by: build_sprites
 clear_back_sprites:
 		ldy #$07
-; jumped to by: clear_back_sprites
 l1332:
 		lda #$8b
 		sta back_sprites + $a, y
@@ -862,15 +669,12 @@ l1332:
 		bpl l1332
 		rts 
 
-; called by: restart_level, main_loop
 build_sprites:
 		jsr clear_back_sprites
 		lda sprite_limit
 		sta sprites_left
-; jumped to by: build_sprites
 l1347:
 		ldx #$23
-; jumped to by: build_sprites
 l1349:
 		stx obj_index
 		lda obj_type, x
@@ -884,18 +688,15 @@ l1349:
 		cmp #$2d
 		bcs l1365
 		jsr draw_object
-; jumped to by: build_sprites
 l1365:
 		dex 
 		bne l1349
 		dec sprites_left
 		bpl l1347
 		inc back_sprites_ready
-; jumped to by: draw_object
 l136E:
 		rts 
 
-; called by: build_sprites
 draw_object:
 		lda obj_type, x
 		cmp #$14
@@ -915,19 +716,15 @@ draw_object:
 		jsr set_object_row
 		jsr set_object_x
 		beq l136E
-; jumped to by: draw_object
 l1396:
 		jmp draw_object_shape
 
-; called by: draw_backdrop
-; jumped to by: draw_object
 draw_object_shape:
 		lda obj_flags, x
 		and #$80
 		bne l13A3
 		jmp l14C6
 
-; jumped to by: draw_object_shape
 l13A3:
 		lda obj_frame_lo, x
 		sta obj_frame_ptr
@@ -977,7 +774,6 @@ l13A3:
 		sta draw_x0_hi
 		sta draw_x_hi
 		pla 
-; jumped to by: draw_object_shape
 l1413:
 		clc 
 		adc #$06
@@ -989,10 +785,8 @@ l1413:
 		sta blit_width
 		lda obj_height, x
 		sta blit_rows
-; jumped to by: draw_object_shape
 l142B:
 		ldy blit_width
-; jumped to by: draw_object_shape
 l142D:
 		sty script_offset
 		jsr find_free_sprite
@@ -1002,13 +796,11 @@ l142D:
 		lda obj_colour, x
 		bmi l1442
 		sta back_sprites + $2, y
-; jumped to by: draw_object_shape
 l1442:
 		lda draw_width
 		cmp #$15
 		beq l144C
 		sta back_sprites + $2a, y
-; jumped to by: draw_object_shape
 l144C:
 		sty temp
 		ldy draw_sprite_count
@@ -1025,18 +817,15 @@ l144C:
 		bcc l1477
 		bcs l147C
 
-; jumped to by: draw_object_shape
 l146C:
 		cmp #$02
 		bcs l1477
 		lda draw_x_lo
 		cmp #$20
 		bcc l147C
-; jumped to by: draw_object_shape
 l1477:
 		lda #$8b
 		sta back_sprites + $a, y
-; jumped to by: draw_object_shape
 l147C:
 		tya 
 		asl 
@@ -1045,7 +834,6 @@ l147C:
 		sta back_sprites + $12, y
 		lda draw_x_hi
 		sta back_sprites + $13, y
-; jumped to by: draw_object_shape
 l148B:
 		ldy script_offset
 		lda draw_x_lo
@@ -1073,11 +861,9 @@ l148B:
 		beq l14C5
 		jmp l142B
 
-; jumped to by: draw_object_shape
 l14C5:
 		rts 
 
-; jumped to by: draw_object_shape
 l14C6:
 		lda obj_x, x
 		bmi l14C5
@@ -1089,7 +875,6 @@ l14C6:
 		cmp obj_width, x
 		bcc l14DD
 		lda obj_width, x
-; jumped to by: draw_object_shape
 l14DD:
 		sta blit_width
 		lda obj_row, x
@@ -1105,7 +890,6 @@ l14DD:
 		tay 
 		lda #$00
 		clc 
-; jumped to by: draw_object_shape
 l14F8:
 		adc obj_width, x
 		dey 
@@ -1122,7 +906,6 @@ l14F8:
 		lda #$00
 		beq l1527
 
-; jumped to by: draw_object_shape
 l1516:
 		pha 
 		lda obj_frame_lo, x
@@ -1132,7 +915,6 @@ l1516:
 		lda obj_height, x
 		sta blit_rows
 		pla 
-; jumped to by: draw_object_shape
 l1527:
 		tay 
 		lda row_ptr_lo, y
@@ -1148,14 +930,11 @@ l1527:
 		sta blit_src_step
 		jsr blit_object
 		ldx obj_index
-; jumped to by: find_free_sprite
 l1546:
 		rts 
 
-; called by: draw_object_shape
 find_free_sprite:
 		ldy #$07
-; jumped to by: find_free_sprite
 l1549:
 		lda back_sprites + $a, y
 		cmp #$8b
@@ -1164,37 +943,18 @@ l1549:
 		bpl l1549
 		rts 
 
-; read by: draw_object_shape
-; written by: draw_object_shape
 draw_x_lo:
 		.byte	$88
-; read by: draw_object_shape
-; written by: draw_object_shape
 draw_x_hi:		.byte	$00
-; read by: draw_object_shape
-; written by: draw_object_shape
 draw_y:		.byte	$a5
-; written by: draw_object_shape
 draw_y_hi:		.byte	$00
-; read by: draw_object_shape
-; written by: draw_object_shape
 draw_x0_lo:		.byte	$88
-; read by: draw_object_shape
-; written by: draw_object_shape
 draw_x0_hi:		.byte	$00
-; read by: draw_object_shape
-; written by: draw_object_shape
 draw_width:		.byte	$15
-; read by: draw_object_shape
-; written by: draw_object_shape
 draw_height:		.byte	$15
-; read by: draw_object_shape
-; written by: draw_object_shape
-; modified by: draw_object_shape
 draw_sprite_count:		.byte	$04
 
 ; A * Y (8x8 multiply), result in A/Y
-; called by: draw_object_shape
 scale_position:
 		pha 
 		lda #$00
@@ -1214,12 +974,9 @@ scale_position:
 		adc #$00
 		tay 
 		lda temp
-; jumped to by: update_object_frame
 l157A:
 		rts 
 
-; called by: move_objects, obj_rival
-; jumped to by: create_object
 update_object_frame:
 		lda obj_distance, x
 		cmp sprite_limit
@@ -1246,7 +1003,6 @@ update_object_frame:
 		sta obj_frame_hi, x
 		rts 
 
-; jumped to by: update_object_frame
 l15B2:
 		lda obj_flags, x
 		and #$80
@@ -1254,20 +1010,17 @@ l15B2:
 		ldy #$0e
 		bne l15C3
 
-; jumped to by: update_object_frame
 l15BD:
 		ldy #$04
 		lda (obj_frame_ptr), y
 		asl 
 		tay 
-; jumped to by: update_object_frame
 l15C3:
 		lda lane_table_ptrs, y
 		sta lane_table_operand
 		lda lane_table_ptrs + $1, y
 		sta lane_table_operand + $1
 		ldy obj_distance, x
-; written by: update_object_frame
 lane_table_operand = * + 1
 		lda lane_table_0, y	; operand set by update_object_frame
 		sta obj_frame, x
@@ -1278,7 +1031,6 @@ lane_table_operand = * + 1
 		pla 
 		and #$03
 		pha 
-; jumped to by: update_object_frame
 l15E4:
 		pla 
 		sta temp
@@ -1316,36 +1068,30 @@ l15E4:
 		clc 
 		adc obj_height, x
 		sta obj_height, x
-; jumped to by: update_object_frame
 l162D:
 		rts 
 
-; called by: draw_object
 set_object_row:
 		ldy obj_distance, x
 		lda road_rows
 		cmp #$08
 		bcc l1639
 		lda #$07
-; jumped to by: set_object_row
 l1639:
 		clc 
 		adc perspective_table, y
 		cmp #$12
 		bcc l1643
 		lda #$12
-; jumped to by: set_object_row
 l1643:
 		sta obj_row, x
 		rts 
 
-; jumped to by: set_object_x
 l1647:
 		lda #$00
 		rts 
 
 ; x from the road edges on the object's row
-; called by: draw_object
 set_object_x:
 		lda obj_row, x
 		jsr object_row_ptr
@@ -1358,7 +1104,6 @@ set_object_x:
 		lda (row_dest_ptr), y
 		cmp #$22
 		bcs l1647
-; jumped to by: set_object_x
 l1663:
 		lda (row_dest_ptr), y
 		dey 
@@ -1374,17 +1119,14 @@ l1663:
 		clc 
 		adc temp
 		bne l1681
-; jumped to by: set_object_x
 l167D:
 		tya 
 		clc 
 		adc #$02
-; jumped to by: set_object_x
 l1681:
 		sta obj_x, x
 		rts 
 
-; jumped to by: set_object_x
 l1685:
 		jsr find_road_edge
 		cpy #$01
@@ -1392,7 +1134,6 @@ l1685:
 		lda #$00
 		rts 
 
-; jumped to by: set_object_x
 l168F:
 		sty temp
 		ldy obj_row, x
@@ -1401,14 +1142,12 @@ l168F:
 		sbc width_table, y
 		bpl l169F
 		lda #$00
-; jumped to by: set_object_x
 l169F:
 		clc 
 		adc temp
 		sta obj_x, x
 		rts 
 
-; jumped to by: set_object_x
 l16A6:
 		jsr find_road_edge
 		dey 
@@ -1428,22 +1167,17 @@ l16A6:
 		sec 
 		sbc temp
 		bne l16C7
-; jumped to by: set_object_x
 l16C6:
 		tya 
-; jumped to by: set_object_x
 l16C7:
 		sec 
 		sbc obj_width, x
 		sta obj_x, x
-; jumped to by: create_object
 l16CE:
 		rts 
 
-; called by: set_object_x
 find_road_edge:
 		ldy #$00
-; jumped to by: find_road_edge
 l16D1:
 		lda (row_dest_ptr), y
 		iny 
@@ -1452,32 +1186,25 @@ l16D1:
 		rts 
 
 ; BUG: flashes the border forever when all slots are taken
-; called by: create_object
 find_free_object:
 		ldx #$23
-; jumped to by: find_free_object
 l16DB:
 		lda obj_type, x
 		beq l16E3
 		dex 
 		bne l16DB
-; jumped to by: find_free_object
 l16E3:
 		txa 
 		sta obj_index
 		bne l16EE
-; jumped to by: find_free_object
 l16E8:
 		inc border_color
 		jmp l16E8
 
-; jumped to by: find_free_object
 l16EE:
 		rts 
 
 ; A type, X flags, new_obj_distance
-; called by: create_lights, event_spawn_player, event_spawn_rival, event_spawn_bonus_marker, event_spawn_checkpoint, event_spawn_ramp, event_spawn_slow_patch, event_spawn_hazard, event_spawn_barrier, create_backdrop, event_spawn_traffic
-; jumped to by: event_spawn_car_4, event_spawn_car_12, event_spawn_car_13, event_spawn_car_3, event_spawn_obstacle_5, event_spawn_obstacle_6, event_spawn_obstacle_7, event_spawn_obstacle_8, event_spawn_obstacle_9, event_spawn_obstacle_10, event_spawn_car_1, event_spawn_car_11, event_spawn_car_2
 create_object:
 		stx new_obj_flags
 		sta new_obj_type
@@ -1489,7 +1216,6 @@ create_object:
 		lda new_obj_distance
 		bne l1706
 		lda #$38
-; jumped to by: create_object
 l1706:
 		sta obj_distance, x
 		jsr set_object_shape
@@ -1498,7 +1224,6 @@ l1706:
 		sta obj_flags, x
 		jmp update_object_frame
 
-; called by: create_object
 set_object_shape:
 		lda obj_type, x
 		asl 
@@ -1509,7 +1234,6 @@ set_object_shape:
 		sta obj_shape_hi, x
 		rts 
 
-; called by: next_script_record
 script_event_flags:
 		sty script_offset
 		lda script_flags
@@ -1517,36 +1241,30 @@ script_event_flags:
 		and #$40
 		beq l1735
 		jsr script_timer_event
-; jumped to by: script_event_flags
 l1735:
 		lda script_flags
 		and #$08
 		beq l173E
 		jsr show_message
-; jumped to by: script_event_flags
 l173E:
 		lda script_flags
 		and #$04
 		beq l1747
 		jsr script_run_event
-; jumped to by: script_event_flags
 l1747:
 		lda script_flags
 		and #$10
 		beq l1750
 		jsr script_event_176d
-; jumped to by: script_event_flags
 l1750:
 		lda script_flags
 		and #$80
 		beq l1759
 		jsr script_set_colours
-; jumped to by: script_event_flags
 l1759:
 		ldy script_offset
 		rts 
 
-; called by: script_event_flags
 script_set_colours:
 		lda script_param
 		pha 
@@ -1560,7 +1278,6 @@ script_set_colours:
 		sta road_colour_1
 		rts 
 
-; called by: script_event_flags
 script_event_176d:
 		lda script_param
 		pha 
@@ -1575,13 +1292,11 @@ script_event_176d:
 		sta event_timers + $6
 		rts 
 
-; called by: script_event_flags
 script_run_event:
 		lda script_message
 		jsr get_event_handler
 		jmp (jump_vector)
 
-; called by: script_event_flags
 script_timer_event:
 		bit script_flags
 		bvc l17A1
@@ -1596,18 +1311,15 @@ script_timer_event:
 		beq l17A0
 		ora #$80
 		sta event_timers + $2
-; jumped to by: script_timer_event
 l17A0:
 		rts 
 
-; jumped to by: script_timer_event
 l17A1:
 		lda script_flags
 		and #$01
 		beq l17AC
 		lda #$00
 		sta event_timers
-; jumped to by: script_timer_event
 l17AC:
 		lda script_flags
 		and #$02
@@ -1616,8 +1328,6 @@ l17AC:
 		sta event_timers + $2
 		rts 
 
-; called by: script_event_flags
-; jumped to by: bonus_message
 show_message:
 		lda #$14
 		sta message_time_left
@@ -1630,7 +1340,6 @@ show_message:
 		ldy #>message_texts
 		jmp print_nth_string
 
-; called by: main_loop
 message_tick:
 		lda message_time_left
 		bmi l1803
@@ -1646,14 +1355,10 @@ message_tick:
 		ldy #>message_texts
 		jmp print_nth_string
 
-; jumped to by: message_tick
 l17EF:
 		dec message_time_left
-; called by: level_init, level_complete, out_of_time
-; jumped to by: wait_any_key_to_start, message_tick
 restore_status_line:
 		ldx #$18
-; jumped to by: restore_status_line
 l17F4:
 		lda status_line, x
 		sta screen_0 + $d1, x
@@ -1661,11 +1366,9 @@ l17F4:
 		sta color_ram + $d1, x
 		dex 
 		bpl l17F4
-; jumped to by: message_tick
 l1803:
 		rts 
 
-; called by: script_run_event, run_event_timers
 get_event_handler:
 		asl 
 		tay 
@@ -1675,12 +1378,10 @@ get_event_handler:
 		sta jump_vector + $1
 		rts 
 
-; called by: road_advance
 run_event_timers:
 		lda #$00
 		sta new_obj_distance
 		ldy #$06
-; jumped to by: run_event_timers
 l1817:
 		lda event_timers, y
 		beq l1836
@@ -1694,19 +1395,16 @@ l1817:
 		jsr event_timer_reset
 		pla 
 		tay 
-; jumped to by: run_event_timers
 l1831:
 		dex 
 		txa 
 		sta event_timers + $1, y
-; jumped to by: run_event_timers
 l1836:
 		dey 
 		dey 
 		bpl l1817
 		rts 
 
-; called by: run_event_timers
 event_timer_reset:
 		lda obj_flags, x
 		and #$80
@@ -1724,22 +1422,18 @@ event_timer_reset:
 		beq l1860
 		cmp #$01
 		beq l1863
-; jumped to by: event_timer_reset
 l185D:
 		ldx #$14
 		rts 
 
-; jumped to by: event_timer_reset
 l1860:
 		ldx #$03
 		rts 
 
-; jumped to by: event_timer_reset
 l1863:
 		ldx #$0a
 		rts 
 
-; called by: set_object_x, skid_tick
 object_row_ptr:
 		tay 
 		lda row_ptr_lo, y
@@ -1749,19 +1443,15 @@ object_row_ptr:
 		rts 
 
 ; 19 rows of playfield_buffer
-; read by: draw_object_shape, object_row_ptr
 row_ptr_lo:
 		.byte	<(playfield_buffer + range(19) * $40)
-; read by: draw_object_shape, object_row_ptr
 row_ptr_hi:
 		.byte	>(playfield_buffer + range(19) * $40)
 
-; called by: main_loop
 run_object_handlers:
 		lda #$01
 		sta handler_index
 		ldx #$23
-; jumped to by: run_object_handlers
 l189F:
 		stx obj_index
 		lda obj_type, x
@@ -1782,10 +1472,8 @@ l189F:
 		lda obj_distance_hi, x
 		bmi l18CB
 		inc handler_index
-; jumped to by: run_object_handlers
 l18CB:
 		jsr jmp_vector
-; jumped to by: run_object_handlers
 l18CE:
 		dex 
 		bne l189F
@@ -1793,18 +1481,13 @@ l18CE:
 		sta position
 		rts 
 
-; read by: run_object_handlers
-; written by: run_object_handlers
-; modified by: run_object_handlers
 handler_index:
 		.byte	$07
 
-; called by: run_event_timers, run_object_handlers
 jmp_vector:
 		jmp (jump_vector)
 
 
-; called by: restart_level
 game_init:
 		sei 
 		jsr screen_off
@@ -1819,7 +1502,6 @@ game_init:
 		jsr draw_hud
 		jsr flush_keys
 		ldx #$04
-; jumped to by: game_init
 l1904:
 		lda joy_keys_default, x
 		sta joy_keys, x
@@ -1842,7 +1524,6 @@ l1904:
 		cli 
 		rts 
 
-; called by: game_init
 clear_variables:
 		ldx #$1e
 		ldy #$00
@@ -1854,14 +1535,12 @@ clear_variables:
 		jsr fill_memory
 		ldx #$f0
 		lda #$00
-; jumped to by: clear_variables
 l1945:
 		sta cpu_port, x
 		dex 
 		bne l1945
 		rts 
 
-; called by: restart_level
 level_init:
 		sei 
 		lda #$00
@@ -1906,19 +1585,13 @@ level_init:
 		rts 
 
 ; per level: time to reach the end
-; read by: level_init
 level_time_table:
 		.word	$0352, $02e4, $0190, $0186, $017c
 
-; read by: fill_colour_buffer
-; written by: script_set_colours, level_init
 road_colour_1:
 		.byte	$0b
-; read by: colour_row
-; written by: script_set_colours, level_init
 road_colour_2:		.byte	$0b
 
-; called by: start
 new_game:
 		lda #$01
 		sta level
@@ -1931,7 +1604,6 @@ new_game:
 		sta title_shown
 		rts 
 
-; called by: level_init
 load_level_graphics:
 		ldy level
 		dey 
@@ -1965,15 +1637,12 @@ load_level_graphics:
 		jmp copy_memory
 
 ; per level: shape copied to level_shape
-; read by: load_level_graphics
 level_shape_table:
 		.addr	shapes + $a58, shapes + $9f4, shapes + $9f4, shapes + $9f4, shapes + $9f4
 ; per level: characters copied to $4780
-; read by: load_level_graphics
 level_chars_table:
 		.addr	level1_chars, level2_chars, level2_chars, level2_chars, level2_chars
 
-; called by: main_loop, level_init
 fill_colour_buffer:
 		lda scroll_x
 		clc 
@@ -1983,13 +1652,11 @@ fill_colour_buffer:
 		sta colour_row_operand
 		beq l1A37
 		jsr colour_row
-; jumped to by: fill_colour_buffer
 l1A37:
 		ldx scroll_x
 		cpx #$20
 		beq l1A7F
 		lda road_colour_1
-; jumped to by: fill_colour_buffer
 l1A41:
 		sta colour_buffer, x
 		sta colour_buffer + $40, x
@@ -2013,15 +1680,12 @@ l1A41:
 		inx 
 		cpx #$21
 		bne l1A41
-; jumped to by: fill_colour_buffer
 l1A7F:
 		rts 
 
-; called by: fill_colour_buffer
 colour_row:
 		ldx #$00
 		lda road_colour_2
-; jumped to by: colour_row
 l1A85:
 		sta colour_buffer + $21, x
 		sta colour_buffer + $61, x
@@ -2044,13 +1708,11 @@ l1A85:
 		sta colour_buffer + $4a1, x
 		inx 
 ; set by fill_colour_buffer
-; written by: fill_colour_buffer
 colour_row_operand = * + 1
 		cpx #$10	; operand set by fill_colour_buffer
 		bne l1A85
 		rts 
 
-; called by: game_init
 clear_objects:
 		ldx #$a7
 		ldy #$02
@@ -2061,10 +1723,8 @@ clear_objects:
 		lda #$00
 		jmp fill_memory
 
-; called by: game_init
 create_rivals:
 		ldy #$05
-; jumped to by: create_rivals
 l1AD7:
 		tya 
 		pha 
@@ -2081,24 +1741,18 @@ l1AD7:
 		bpl l1AD7
 		rts 
 
-; read by: create_rivals
 rival_distance:
 		.byte	$0d, $08, $0f, $14, $22, $1c
-; read by: create_rivals
 rival_lane:
 		.byte	$0c, $04, $02, $0e, $05, $0a
-; read by: create_rivals
 rival_speed:
 		.byte	$04, $03, $04, $03, $04, $03, $03
 
-; called by: game_init
 print_window:
 		ldx #<status_window
 		ldy #>status_window
 		jmp print_string
 
-; called by: level_init
-; jumped to by: next_script_record
 start_level_script:
 		ldy level
 		dey 
@@ -2116,10 +1770,8 @@ start_level_script:
 		sta segment_state
 		rts 
 
-; called by: game_init
 clear_screens:
 		ldx #$00
-; jumped to by: clear_screens
 l1B26:
 		lda #$21
 		sta screen_0, x
@@ -2140,11 +1792,9 @@ l1B26:
 		rts 
 
 ; keys that act as joystick: up, down, left, right, fire
-; read by: game_init
 joy_keys_default:
 		.text	"27/,5"
 
-; called by: game_init
 draw_hud:
 		lda #<hud_screen_template
 		sta blit_src
@@ -2188,7 +1838,6 @@ level_text:
 		.null	$02, $06, $05, $01, $05
 
 ; X hi, Y lo of a 50 byte block
-; called by: irq_hud, irq_playfield
 load_sprite_block:
 		lda #$ff
 		sta vic_sprite_enable
@@ -2203,7 +1852,6 @@ load_sprite_block:
 		sta sprite_multicolor_2
 		iny 
 		ldx #$00
-; jumped to by: load_sprite_block
 l1BD6:
 		lda (sprite_block_ptr), y
 		sta vic_sprite_colors, x
@@ -2212,7 +1860,6 @@ l1BD6:
 		cpx #$08
 		bne l1BD6
 		ldx #$00
-; jumped to by: load_sprite_block
 l1BE3:
 		lda (sprite_block_ptr), y
 		sta screen_0 + $3f8, x
@@ -2223,7 +1870,6 @@ l1BE3:
 		bne l1BE3
 		ldx #$00
 		stx sprite_x_msb
-; jumped to by: load_sprite_block
 l1BF5:
 		lda (sprite_block_ptr), y
 		sta vic_sprite_coords, x
@@ -2232,7 +1878,6 @@ l1BF5:
 		lda (sprite_block_ptr), y
 		beq l1C01
 		sec 
-; jumped to by: load_sprite_block
 l1C01:
 		ror sprite_x_msb
 		iny 
@@ -2243,7 +1888,6 @@ l1C01:
 		lda sprite_x_msb
 		sta vic_sprite_x_high_bits
 		ldx #$00
-; jumped to by: load_sprite_block
 l1C11:
 		lda (sprite_block_ptr), y
 ; operands in colour RAM and I/O register arrays, which would otherwise print as offsets into end_picture
@@ -2255,13 +1899,11 @@ l1C11:
 		bne l1C11
 		ldx #$00
 		stx sprite_x_msb
-; jumped to by: load_sprite_block
 l1C21:
 		clc 
 		lda (sprite_block_ptr), y
 		beq l1C27
 		sec 
-; jumped to by: load_sprite_block
 l1C27:
 		ror sprite_x_msb
 		iny 
@@ -2274,36 +1916,28 @@ l1C27:
 		rts 
 
 ; sprite blocks: mc1, mc2, colours[8], pointers[8], x lo/hi[16], y[8], expand[8]
-; written by: show_speed, time_count
 hud_sprites:
 		.byte	$01, $02, $07, $07, $07, $05, $03, $03, $03, $07, $88, $84, $89, $87, $80, $8b
 		.byte	$8b, $8a, $21, $00, $39, $00, $51, $00, $ac, $00, $f6, $00, $0e, $01, $26, $01
 		.byte	$43, $00, $3d, $3d, $3d, $3d, $3d, $3d, $3d, $3d, $00, $00, $00, $00, $00, $00
 		.byte	$00, $00
-; written by: time_count
 hud_time_ptrs = hud_sprites + $a
-; written by: show_position
 hud_position_ptr = hud_sprites + $d
-; written by: show_speed
 hud_speed_ptrs = hud_sprites + $e
 
 ; shown in the playfield
-; written by: irq_hud, light_sequence
 play_sprites:
 		.byte	$01, $00, $0b, $0b, $0b, $0b, $00, $00, $00, $00, $8b, $8b, $8b, $8b, $ba, $ba
 		.byte	$ba, $ba, $00, $00, $00, $00, $00, $00, $00, $00, $c7, $00, $b2, $00, $9d, $00
 		.byte	$88, $00, $00, $00, $00, $00, $90, $90, $90, $90, $00, $00, $00, $00, $00, $00
 		.byte	$00, $00
 ; built by build_sprites, copied to play_sprites by the IRQ
-; read by: find_free_sprite, irq_hud
-; written by: clear_back_sprites, draw_object_shape
 back_sprites:
 		.byte	$01, $00, $0b, $0b, $0b, $0b, $00, $00, $00, $00, $8b, $8b, $8b, $8b, $ba, $ba
 		.byte	$ba, $ba, $00, $00, $00, $00, $00, $00, $00, $00, $c7, $00, $b2, $00, $9d, $00
 		.byte	$88, $00, $00, $00, $00, $00, $90, $90, $90, $90, $00, $00, $00, $00, $00, $00
 		.byte	$00, $00
 
-; called by: game_init
 video_init:
 		cli 
 		sei 
@@ -2354,7 +1988,6 @@ irq:
 		sta vic_irq_status
 		jmp (irq_vector)
 
-; jumped to by: irq_hud, irq_playfield, irq_band, band_raster_line
 irq_return:
 		pla 
 		tay 
@@ -2363,7 +1996,6 @@ irq_return:
 		pla 
 		rti 
 
-; called by: video_init, clear_window, end_sequence
 set_irq_chain:
 		sei 
 		asl 
@@ -2375,7 +2007,6 @@ set_irq_chain:
 		cli 
 		rts 
 
-; called by: irq_chain_2, irq_hud, irq_playfield, irq_band, band_raster_line
 set_raster:
 		sta vic_raster
 		lda vic_control_1
@@ -2383,18 +2014,12 @@ set_raster:
 		sta vic_control_1
 		rts 
 
-; read by: irq
-; written by: set_irq_chain
 irq_vector:
 		.addr	irq_main
 
-; read by: irq_chain_1, irq_main, irq_band
-; written by: irq_band, band_raster_line
-; modified by: irq_hud, irq_playfield, irq_band
 irq_phase:
 		.byte	$01
 
-; read by: set_irq_chain
 irq_chain_table:
 		.addr	irq_main, irq_chain_1, irq_chain_2
 
@@ -2406,7 +2031,6 @@ irq_chain_1:
 irq_chain_2:
 		jmp l1D93
 
-; jumped to by: irq_chain_2
 l1D93:
 		lda #$fe
 		jsr set_raster
@@ -2423,7 +2047,6 @@ irq_main:
 		jmp irq_band
 
 ; top of the screen: HUD, keyboard, music
-; jumped to by: irq_chain_1, irq_main
 irq_hud:
 		lda #$00
 		sta border_color
@@ -2447,7 +2070,6 @@ irq_hud:
 		lda back_sprites_ready
 		beq l1DED
 		ldx #$31
-; jumped to by: irq_hud
 l1DE1:
 		lda back_sprites, x
 		sta play_sprites, x
@@ -2455,7 +2077,6 @@ l1DE1:
 		bpl l1DE1
 		inx 
 		stx back_sprites_ready
-; jumped to by: irq_hud
 l1DED:
 		jsr scan_keyboard
 		jsr draw_skid_marks
@@ -2466,12 +2087,10 @@ l1DED:
 		lda road_rows
 		sta raster_temp
 		jsr compute_bands
-; jumped to by: irq_hud
 l1E02:
 		jsr music_play
 		jmp irq_return
 
-; jumped to by: irq_main
 irq_playfield:
 		inc irq_phase
 		lda #$03
@@ -2487,10 +2106,8 @@ irq_playfield:
 		lda #$40
 		bne l1E29
 
-; jumped to by: irq_playfield
 l1E27:
 		lda #$50
-; jumped to by: irq_playfield
 l1E29:
 		nop 
 		nop 
@@ -2506,7 +2123,6 @@ l1E29:
 		jmp irq_return
 
 ; background colour bands
-; jumped to by: irq_main
 irq_band:
 		lda band_colour_toggle
 		bmi l1E50
@@ -2514,11 +2130,9 @@ irq_band:
 		ldy #$ff
 		bmi l1E54
 
-; jumped to by: irq_band
 l1E50:
 		lda #$0c
 		ldy #$00
-; jumped to by: irq_band
 l1E54:
 		sty band_colour_toggle
 		sta background_color
@@ -2531,22 +2145,17 @@ l1E54:
 		inc irq_phase
 		jmp irq_return
 
-; jumped to by: irq_band
 l1E6E:
 		jsr set_raster
 		lda #$00
 		sta irq_phase
 		jmp irq_return
 
-; read by: irq_band
-; written by: irq_playfield, irq_band
 band_colour_toggle:
 		.byte	$ff
 
-; called by: game_init, irq_hud
 compute_bands:
 		ldx #$00
-; jumped to by: compute_bands
 l1E7C:
 		ldy band_positions, x
 		bmi l1E8D
@@ -2555,13 +2164,11 @@ l1E7C:
 		sta band_lines, x
 		inx 
 		bne l1E7C
-; jumped to by: compute_bands
 l1E8D:
 		tya 
 		sta band_lines, x
 		rts 
 
-; called by: irq_playfield, compute_bands
 band_raster_line:
 		clc 
 		adc #$03
@@ -2574,14 +2181,11 @@ band_raster_line:
 		bcc l1EA4
 		cmp #$fe
 		bcc l1EA6
-; jumped to by: band_raster_line
 l1EA4:
 		lda #$fe
-; jumped to by: band_raster_line
 l1EA6:
 		rts 
 
-; jumped to by: irq_chain_1
 l1EA7:
 		lda #$fe
 		jsr set_raster
@@ -2589,7 +2193,6 @@ l1EA7:
 		sta irq_phase
 		jmp irq_return
 
-; jumped to by: obj_checkpoint, obj_bonus_marker
 obj_none:
 		rts 
 
@@ -2620,7 +2223,6 @@ obj_car:
 		sta crash_state
 		lda #$00
 		sta anim_index
-; jumped to by: obj_car
 l1EE8:
 		rts 
 
@@ -2630,7 +2232,6 @@ obj_hazard:
 		bne obj_char_obstacle
 		lda #$1a
 		jsr play_sfx
-; jumped to by: obj_hazard
 obj_char_obstacle:
 		lda crash_state
 		bne l1F1F
@@ -2640,7 +2241,6 @@ obj_char_obstacle:
 obj_barrier:
 		lda #$0a
 		sta collision_range
-; jumped to by: obj_char_obstacle
 l1F06:
 		jsr test_collision
 		beq l1F1F
@@ -2649,12 +2249,10 @@ l1F06:
 		cpy #$32
 		bcs l1F17
 		lda #$01
-; jumped to by: obj_barrier
 l1F17:
 		sta crash_state
 		lda #$00
 		sta anim_index
-; jumped to by: obj_car, obj_char_obstacle, obj_barrier, obj_ramp, obj_slow_patch, check_level_end
 l1F1F:
 		rts 
 
@@ -2671,10 +2269,8 @@ obj_ramp:
 		lda #$00
 		beq l1F3C
 
-; jumped to by: obj_ramp
 l1F3A:
 		lda #$01
-; jumped to by: obj_ramp
 l1F3C:
 		sta speed
 		rts 
@@ -2685,7 +2281,6 @@ obj_slow_patch:
 		bne l1F4C
 		lda #$19
 		jsr play_sfx
-; jumped to by: obj_slow_patch
 l1F4C:
 		lda crash_state
 		bne l1F1F
@@ -2696,8 +2291,6 @@ l1F4C:
 		lda #$14
 		jmp slow_down
 
-; called by: player_move, player_control
-; jumped to by: obj_slow_patch
 slow_down:
 		sta temp
 		lda speed
@@ -2706,18 +2299,15 @@ slow_down:
 		cmp #$af
 		bcc l1F6E
 		lda #$00
-; jumped to by: slow_down
 l1F6E:
 		sta speed
 		rts 
 
-; called by: main_loop
 check_level_end:
 		lda checkpoints_left
 		bpl l1F1F
 		lda speed
 		bne l1F1F
-; jumped to by: crack_level_skip
 level_complete:
 		jsr update_hud
 		jsr checkpoint_screen
@@ -2737,11 +2327,9 @@ level_complete:
 		bne l1FAC
 		jmp game_finished
 
-; jumped to by: level_complete
 l1FAC:
 		jmp restart_level
 
-; called by: main_loop
 bonus_message:
 		lda bonus_trigger
 		beq l1FD4
@@ -2755,16 +2343,13 @@ bonus_message:
 		inc bonus_index
 		jmp show_message
 
-; jumped to by: bonus_message
 l1FCC:
 		lda #$00
 		sta bonus_trigger
 		sta bonus_index
-; jumped to by: bonus_message, position_bonus
 l1FD4:
 		rts 
 
-; called by: bonus_message
 position_bonus:
 		lda bonus_index
 		bne l1FD4
@@ -2802,7 +2387,6 @@ position_bonus:
 		jsr time_bonus
 		rts 
 
-; called by: position_bonus
 time_bonus:
 		ldy level
 		dey 
@@ -2818,24 +2402,15 @@ time_bonus:
 		sta time_hi
 		rts 
 
-; read by: bonus_message, position_bonus
-; written by: bonus_message
-; modified by: bonus_message
 bonus_index:
 		.byte	$00
-; read by: bonus_message
-; written by: bonus_message
-; modified by: obj_bonus_marker
 bonus_trigger:		.byte	$00
-; read by: bonus_message
 bonus_messages:
 		.byte	$10, $11, $12, $00
 
-; read by: time_bonus
 level_bonus_table:
 		.word	$0000, $012c, $0064, $00b4, $005a
 
-; called by: main_loop
 out_of_time:
 		lda continue_timer
 		beq l2092
@@ -2859,7 +2434,6 @@ out_of_time:
 		ldx #<continue_text
 		ldy #>continue_text
 		jsr print_with_prefix
-; jumped to by: out_of_time
 l2082:
 		jsr get_key
 		beq l2082
@@ -2869,7 +2443,6 @@ l2082:
 		beq l20A2
 		jmp l2082
 
-; jumped to by: out_of_time
 l2092:
 		lda time_lo
 		and #$07
@@ -2877,15 +2450,12 @@ l2092:
 		lda time_flash
 		eor #$ff
 		sta time_flash
-; jumped to by: out_of_time
 l20A1:
 		rts 
 
-; jumped to by: out_of_time
 l20A2:
 		jmp game_over
 
-; jumped to by: out_of_time
 use_credit:
 		dec credits
 		lda #$00
@@ -2894,7 +2464,6 @@ use_credit:
 		sta score + $2
 		jmp restart_level
 
-; jumped to by: out_of_time
 game_over:
 		ldx #<game_over_text
 		ldy #>game_over_text
@@ -2905,7 +2474,6 @@ game_over:
 		jsr wait_key
 		jmp start
 
-; called by: game_over
 show_title:
 		jsr clear_window
 		ldx #<(failed_text + $7)
@@ -2914,7 +2482,6 @@ show_title:
 		jsr long_delay
 		jmp wait_key
 
-; called by: wait_any_key_to_start
 title_screen:
 		jsr clear_window
 		jsr failed_screen
@@ -2936,7 +2503,6 @@ title_text:
 		.text	"ECO LTD   JAPAN", $05, "IMAGEWORKS IS A "
 		.null	"BRAND NAME OF", $05, "MIRRORSOFT LTD"
 
-; called by: show_title, title_screen, game_finished
 clear_window:
 		sei 
 		lda #$01
@@ -2947,7 +2513,6 @@ clear_window:
 		ldx #<failed_text
 		ldy #>failed_text
 		jsr print_string
-; called by: title_screen
 failed_screen:
 		lda #<screen_0_play
 		sta blit_dest
@@ -2963,7 +2528,6 @@ failed_text:
 		.text	"INISH", $02, $08, $0d, $01, $06, "PRESS A KEY TO TRY AGA"
 		.text	"IN ", $00
 
-; jumped to by: level_complete
 game_finished:
 		jsr clear_window
 		ldx #<end_window
@@ -3077,11 +2641,9 @@ end_window:
 		.null	$01, $07, $02, $09, $0a
 
 ; zeros: the original's tape loader parameters, wiped by the crack
-; written by: end_sequence
 wiped_loader:
 		.fill	56, $00
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00, $00
-; written by: end_sequence
 end_loader_param = wiped_loader + $38
 
 continue_text:
@@ -3093,7 +2655,6 @@ game_over_text:
 credits_text:
 		.null	$01, $05, "      CREDITS  "
 
-; called by: level_complete
 checkpoint_screen:
 		ldx #<position_text
 		ldy #>position_text
@@ -3105,7 +2666,6 @@ checkpoint_screen:
 		lda #$20
 		jmp print_char
 
-; called by: level_complete
 time_bonus_screen:
 		ldx #<lap_text
 		ldy #>lap_text
@@ -3125,7 +2685,6 @@ time_bonus_screen:
 		ldy #>sec_text
 		jmp print_string
 
-; called by: level_complete
 position_bonus_screen:
 		lda #$64
 		sta mul_result + $2
@@ -3154,7 +2713,6 @@ position_bonus_screen:
 		lda #$20
 		jmp print_char
 
-; called by: wait_any_key_to_start, out_of_time, game_over, checkpoint_screen, time_bonus_screen, position_bonus_screen
 print_with_prefix:
 		txa 
 		pha 
@@ -3169,12 +2727,9 @@ print_with_prefix:
 		tax 
 		jmp print_string
 
-; called by: level_complete, out_of_time, game_over, show_title, title_screen
-; jumped to by: title_screen
 long_delay:
 		ldx #$fa
 		jsr wait_frames
-; called by: level_complete
 short_delay:
 		ldx #$fa
 		jmp wait_frames
@@ -3190,8 +2745,6 @@ sec_text:
 time_x_text:
 		.null	$01, $07, " TIME X 1000 ", $01, $05
 
-; called by: player_move, player_control, steer_left, steer_right
-; jumped to by: player_move
 set_player_frame:
 		lda obj_shape_lo, x
 		sta obj_frame_ptr
@@ -3220,11 +2773,9 @@ set_player_frame:
 		iny 
 		lda (obj_frame_ptr), y
 		sta obj_colour, x
-; jumped to by: set_player_frame
 return:
 		rts 
 
-; jumped to by: obj_player
 l2516:
 		lda speed
 		beq return
@@ -3235,7 +2786,6 @@ l2516:
 		jsr player_control
 		jmp player_reset
 
-; called by: set_player_frame
 player_move:
 		ldy #$00
 		lda obj_x, x
@@ -3246,20 +2796,16 @@ player_move:
 		ldy #$fb
 		bne l253D
 
-; jumped to by: player_move
 l253B:
 		ldy #$f7
-; jumped to by: player_move
 l253D:
 		tya 
 		jsr player_control
 		lda #$ff
-; jumped to by: player_move
 l2543:
 		eor #$ff
 		rts 
 
-; jumped to by: obj_player
 l2546:
 		lda crash_state
 		bmi l2574
@@ -3270,7 +2816,6 @@ l2546:
 		lda #$00
 		jsr play_sfx
 		ldy anim_index
-; jumped to by: player_move
 l255D:
 		lda jump_anim_table, y
 		bmi l256B
@@ -3278,21 +2823,18 @@ l255D:
 		inc anim_index
 		jmp set_player_frame
 
-; jumped to by: player_move
 l256B:
 		lda #$00
 		sta anim_index
 		sta crash_state
 		rts 
 
-; jumped to by: player_move
 l2574:
 		ldy anim_index
 		bne l2581
 		lda #$07
 		jsr play_sfx
 		ldy anim_index
-; jumped to by: player_move
 l2581:
 		lda crash_anim_frames, y
 		bmi l259B
@@ -3305,7 +2847,6 @@ l2581:
 		jsr slow_down
 		rts 
 
-; jumped to by: player_move
 l259B:
 		lda #$00
 		sta obj_frame, x
@@ -3322,24 +2863,19 @@ obj_player:
 		bpl l25B8
 		jmp l2516
 
-; jumped to by: obj_player
 l25B8:
 		lda crash_state
 		bne l2546
 		lda gear_delay_count
 		beq l25C5
 		dec gear_delay_count
-; jumped to by: obj_player
 l25C5:
 		lda time_lo
 		ora time_hi
 		bne l25CF
 		dec continue_timer
-; jumped to by: obj_player
 l25CF:
 		jsr player_handler
-; called by: event_spawn_player
-; jumped to by: set_player_frame
 player_reset:
 		lda obj_x, x
 		sta player_x
@@ -3348,10 +2884,8 @@ player_reset:
 		sta player_y
 		rts 
 
-; called by: obj_player
 player_handler:
 		lda joy_state
-; called by: set_player_frame, player_move
 player_control:
 		asl 
 		asl 
@@ -3366,27 +2900,22 @@ player_control:
 		lda #$00
 		sta obj_frame, x
 		jsr set_player_frame
-; jumped to by: player_control
 l25FC:
 		asl joy_bits
 		bcs l2603
 		jsr toggle_gear
-; jumped to by: player_control
 l2603:
 		asl joy_bits
 		bcs l260A
 		jsr steer_right
-; jumped to by: player_control
 l260A:
 		asl joy_bits
 		bcs l2611
 		jsr steer_left
-; jumped to by: player_control
 l2611:
 		asl joy_bits
 		bcs l2618
 		jsr gear_delay
-; jumped to by: player_control
 l2618:
 		asl joy_bits
 		bcc l2624
@@ -3395,7 +2924,6 @@ l2618:
 		ldx obj_index
 		rts 
 
-; jumped to by: player_control
 l2624:
 		lda gear
 		bmi l264B
@@ -3408,19 +2936,16 @@ l2624:
 		cmp #$64
 		bcc l263B
 		lda #$64
-; jumped to by: player_control
 l263B:
 		sta speed
 		jmp l264B
 
-; jumped to by: player_control
 l2641:
 		cmp #$64
 		beq l2686
 		dec speed
 		jmp l2686
 
-; jumped to by: player_control
 l264B:
 		lda speed
 		cmp #$64
@@ -3435,7 +2960,6 @@ l264B:
 		lda #$aa
 		sta speed
 		bne l2686
-; jumped to by: player_control
 l2669:
 		dec accel_count
 		bpl l2686
@@ -3450,11 +2974,9 @@ l2669:
 		asl 
 		rol accel_count
 		inc speed
-; jumped to by: player_control
 l2686:
 		rts 
 
-; called by: player_control
 gear_delay:
 		lda speed
 		sec 
@@ -3462,12 +2984,10 @@ gear_delay:
 		cmp #$aa
 		bcc l2693
 		lda #$00
-; jumped to by: gear_delay
 l2693:
 		sta speed
 		rts 
 
-; called by: player_control
 toggle_gear:
 		lda gear_delay_count
 		bne l26C1
@@ -3477,33 +2997,27 @@ toggle_gear:
 		eor #$ff
 		sta gear
 		bmi l26AF
-; called by: draw_hud
 show_gear:
 		lda #$91
 		ldy #$92
 		bne l26B3
 
-; jumped to by: toggle_gear
 l26AF:
 		lda #$92
 		ldy #$91
-; jumped to by: show_gear
 l26B3:
 		sta screen_0 + $32
 		sty screen_0 + $5a
 		lda #$0a
 		sta color_ram + $32
 		sta color_ram + $5a
-; jumped to by: toggle_gear
 l26C1:
 		rts 
 
-; called by: player_control
 steer_left:
 		lda #$01
 		sta obj_frame, x
 		jsr set_player_frame
-; jumped to by: skid_tick
 l26CA:
 		lda obj_x, x
 		cmp #$2c
@@ -3513,7 +3027,6 @@ l26CA:
 		dec obj_x, x
 		rts 
 
-; jumped to by: steer_left
 l26DA:
 		dec obj_x, x
 		bpl l26E5
@@ -3521,22 +3034,18 @@ l26DA:
 		sta obj_x, x
 		rts 
 
-; jumped to by: steer_left
 l26E5:
 		dec scroll_x
 		bpl l26EF
 		lda #$00
 		sta scroll_x
-; jumped to by: steer_left
 l26EF:
 		rts 
 
-; called by: player_control
 steer_right:
 		lda #$02
 		sta obj_frame, x
 		jsr set_player_frame
-; jumped to by: skid_tick
 l26F8:
 		lda obj_x, x
 		cmp #$0c
@@ -3545,7 +3054,6 @@ l26F8:
 		inc obj_x, x
 		rts 
 
-; jumped to by: steer_right
 l2706:
 		inc obj_x, x
 		lda obj_x, x
@@ -3555,7 +3063,6 @@ l2706:
 		sta obj_x, x
 		rts 
 
-; jumped to by: steer_right
 l2716:
 		inc scroll_x
 		lda scroll_x
@@ -3563,11 +3070,9 @@ l2716:
 		bcc l2725
 		lda #$20
 		sta scroll_x
-; jumped to by: steer_right, skid_tick
 l2725:
 		rts 
 
-; called by: road_advance
 skid_tick:
 		dec skid_delay
 		bpl l2749
@@ -3584,16 +3089,12 @@ skid_tick:
 		bne l2746
 		jmp l26F8
 
-; jumped to by: skid_tick
 l2746:
 		jmp l26CA
 
-; jumped to by: skid_tick, obj_rival
 l2749:
 		rts 
 
-; written by: skid_tick
-; modified by: skid_tick
 skid_delay:
 		.byte	$00
 
@@ -3609,7 +3110,6 @@ obj_rival:
 		adc #$05
 		sta obj_speed, x
 		bne l2779
-; jumped to by: obj_rival
 l2764:
 		lda obj_distance, x
 		cmp #$3c
@@ -3619,13 +3119,10 @@ l2764:
 		lda #$04
 		bne l2776
 
-; jumped to by: obj_rival
 l2774:
 		lda #$03
-; jumped to by: obj_rival
 l2776:
 		sta obj_speed, x
-; jumped to by: obj_rival
 l2779:
 		lda obj_distance, x
 		clc 
@@ -3639,7 +3136,6 @@ l2779:
 		beq l2797
 		txa 
 		jsr car_follow_road
-; jumped to by: obj_rival
 l2797:
 		jsr update_object_frame
 		lda crash_state
@@ -3655,17 +3151,14 @@ l2797:
 		sta crash_state
 		rts 
 
-; called by: obj_rival, obj_traffic
 car_follow_road:
 		and #$01
 		beq l27BE
 		lda #$01
 		bne l27C0
 
-; jumped to by: car_follow_road
 l27BE:
 		lda #$ff
-; jumped to by: car_follow_road
 l27C0:
 		clc 
 		adc obj_lane, x
@@ -3673,33 +3166,24 @@ l27C0:
 		lda #$00
 		beq l27D0
 
-; jumped to by: car_follow_road
 l27CA:
 		cmp #$1e
 		bcc l27D0
 		lda #$1e
-; jumped to by: car_follow_road
 l27D0:
 		sta obj_lane, x
 		rts 
 
-; read by: player_move
 crash_anim_frames:
 		.byte	$01, $01, $03, $03, $05, $05, $03, $03, $05, $05, $03, $03, $01, $01, $00, $00
 		.byte	$ff
-; read by: player_move
 crash_anim_offsets:
 		.byte	$12, $12, $10, $10, $0f, $0f, $0e, $0e, $0f, $0f, $10, $10, $12, $12, $11, $11
 		.byte	$12, $12
-; read by: player_move
-; written by: obj_car, obj_barrier, player_move
-; modified by: player_move
 anim_index:		.byte	$00
-; read by: player_move
 jump_anim_table:
 		.byte	$01, $01, $00, $00, $02, $02, $00, $00, $01, $01, $00, $00, $ff
 
-; called by: irq_hud
 draw_skid_marks:
 		lda player_active
 		beq l285B
@@ -3728,7 +3212,6 @@ draw_skid_marks:
 		clc 
 		adc #$05
 		tay 
-; jumped to by: draw_skid_marks
 l283E:
 		ldx skid_x
 		lda skid_colours, x
@@ -3736,7 +3219,6 @@ l283E:
 		lda #$00
 		sta skid_x
 		beq l283E
-; jumped to by: draw_skid_marks
 l284D:
 		sta (skid_ptr), y
 		iny 
@@ -3746,19 +3228,12 @@ l284D:
 		iny 
 		sta (skid_ptr), y
 		inc skid_x
-; jumped to by: draw_skid_marks
 l285B:
 		rts 
 
-; read by: draw_skid_marks
 skid_colours:
 		.byte	$08, $0c, $0a, $0f, $09, $0f, $0a, $0c, $00
-; read by: draw_skid_marks
-; written by: draw_skid_marks
-; modified by: draw_skid_marks
 skid_x:		.byte	$04
-; written by: draw_skid_marks
-; modified by: draw_skid_marks
 skid_timer:		.byte	$01
 
 obj_traffic:
@@ -3771,7 +3246,6 @@ obj_traffic:
 		beq l287D
 		txa 
 		jsr car_follow_road
-; jumped to by: obj_traffic
 l287D:
 		lda crash_state
 		bne l2891
@@ -3781,11 +3255,9 @@ l287D:
 		beq l2891
 		lda #$01
 		sta crash_state
-; jumped to by: obj_traffic
 l2891:
 		rts 
 
-; called by: obj_rival, obj_traffic
 rival_wander:
 		dec obj_colour, x
 		lda obj_colour, x
@@ -3799,34 +3271,27 @@ rival_wander:
 		and #$0f
 		ora obj_colour, x
 		sta obj_colour, x
-; jumped to by: rival_wander
 l28B1:
 		lda obj_colour, x
 		bpl l28BB
 		inc obj_lane, x
 		bne l28BE
-; jumped to by: rival_wander
 l28BB:
 		dec obj_lane, x
-; jumped to by: rival_wander
 l28BE:
 		lda obj_lane, x
 		bpl l28C7
 		lda #$00
 		beq l28CD
 
-; jumped to by: rival_wander
 l28C7:
 		cmp #$1e
 		bcc l28CD
 		lda #$1e
-; jumped to by: rival_wander
 l28CD:
 		sta obj_lane, x
 		rts 
 
-; read by: out_of_time
-; written by: out_of_time
 time_flash:
 		.byte	$00
 
@@ -3835,28 +3300,22 @@ obj_none_2:
 
 
 ; debug counter: incremented by obj_barrier, never read
-; modified by: obj_barrier
 debug_barrier_count:		.byte	$00
 debug_counters:
 		.byte	$00, $00
 
-; called by: clear_variables
-; jumped to by: clear_objects, failed_screen
 fill_memory:
 		cpx #$00
 		beq l296C
 		iny 
-; jumped to by: fill_memory
 l296C:
 		sty fill_pages
 		ldy #$00
-; jumped to by: fill_memory
 l2970:
 		sta (blit_dest), y
 		iny 
 		bne l2977
 		inc blit_dest + $1
-; jumped to by: fill_memory
 l2977:
 		dex 
 		bne l2970
@@ -3864,17 +3323,13 @@ l2977:
 		bne l2970
 		rts 
 
-; called by: load_level_graphics, draw_hud, end_sequence
-; jumped to by: load_level_graphics
 copy_memory:
 		txa 
 		beq l2983
 		iny 
-; jumped to by: copy_memory
 l2983:
 		sty fill_pages
 		ldy #$00
-; jumped to by: copy_memory
 l2987:
 		lda (blit_src), y
 		sta (blit_dest), y
@@ -3882,7 +3337,6 @@ l2987:
 		bne l2992
 		inc blit_src + $1
 		inc blit_dest + $1
-; jumped to by: copy_memory
 l2992:
 		dex 
 		bne l2987
@@ -3890,7 +3344,6 @@ l2992:
 		bne l2987
 		rts 
 
-; called by: draw_object_shape
 blit_object:
 		lda #$24
 		sta blit_add
@@ -3907,13 +3360,9 @@ blit_object:
 		sta blit_dest + $1
 		jmp blit_rect
 
-; read by: blit_rect
-; written by: blit_object
 blit_add:
 		.byte	$00
 
-; called by: copy_playfield, blit_object
-; jumped to by: blit_object
 blit_rect:
 		ldy blit_rows
 		lda blit_src
@@ -3924,22 +3373,14 @@ blit_rect:
 		sta blit_dest_operand
 		lda blit_dest + $1
 		sta blit_dest_operand_hi
-; jumped to by: blit_rect
 l29D3:
 		ldx blit_width
 		dex 
-; jumped to by: blit_rect
-; read by: blit_object, blit_rect
-; written by: blit_rect
 l29D6:
 		lda $0cd0, x	; operand set by blit_rect
 		clc 
 		adc blit_add
-; read by: blit_rect
-; written by: blit_rect
 blit_dest_operand = * + 1
-; read by: blit_rect
-; written by: blit_rect
 blit_dest_operand_hi = * + 2
 		sta $57ec, x	; operand set by blit_rect
 		dex 
@@ -3962,7 +3403,6 @@ blit_dest_operand_hi = * + 2
 		bne l29D3
 		rts 
 
-; called by: print_number, show_speed, time_count
 to_decimal:
 		sty number_lo
 		stx number_mid
@@ -3971,7 +3411,6 @@ to_decimal:
 		sta digit_count
 		lda #$ff
 		pha 
-; jumped to by: to_decimal
 l2A16:
 		jsr divide_by_10
 		pha 
@@ -3988,13 +3427,11 @@ l2A16:
 		bcc l2A38
 		tax 
 		lda #$30
-; jumped to by: to_decimal
 l2A31:
 		sta decimal_digits, y
 		iny 
 		dex 
 		bne l2A31
-; jumped to by: to_decimal
 l2A38:
 		pla 
 		bpl l2A41
@@ -4002,28 +3439,23 @@ l2A38:
 		sta decimal_digits, y
 		rts 
 
-; jumped to by: to_decimal
 l2A41:
 		clc 
 		adc #$30
 		sta decimal_digits, y
 		iny 
 		bne l2A38
-; called by: draw_hud, out_of_time, checkpoint_screen, time_bonus_screen, position_bonus_screen
-; jumped to by: update_score
 print_number:
 		jsr to_decimal
 		ldx #<decimal_digits
 		ldy #>decimal_digits
 		jmp print_string
 
-; called by: to_decimal
 divide_by_10:
 		lda #$0a
 		sta div_remainder
 		lda #$00
 		ldx #$18
-; jumped to by: divide_by_10
 l2A5C:
 		rol number_lo
 		rol number_mid
@@ -4034,7 +3466,6 @@ l2A5C:
 		bcs l2A6B
 		adc div_remainder
 		clc 
-; jumped to by: divide_by_10
 l2A6B:
 		dex 
 		bne l2A5C
@@ -4043,12 +3474,10 @@ l2A6B:
 		rol number_hi
 		rts 
 
-; called by: position_bonus, position_bonus_screen
 multiply_16x8:
 		lda #$00
 		sta mul_operand
 		sta mul_operand + $1
-; jumped to by: multiply_16x8
 l2A7B:
 		lsr mul_result + $2
 		bcc l2A8C
@@ -4059,7 +3488,6 @@ l2A7B:
 		lda mul_operand + $1
 		adc mul_result + $1
 		sta mul_operand + $1
-; jumped to by: multiply_16x8
 l2A8C:
 		asl mul_result
 		rol mul_result + $1
@@ -4068,30 +3496,24 @@ l2A8C:
 		rts 
 
 
-; called by: game_init
 screen_off:
 		lda vic_control_1
 		and #$ef
 		sta vic_control_1
 		rts 
 
-; jumped to by: update_score
 l2AA7:
 		rts 
 
-; read by: show_speed, time_count
-; written by: to_decimal
 decimal_digits:
 		.byte	$30, $00, $39, $00, $00, $00, $00, $00, $00, $00
 
-; called by: main_loop, level_complete
 update_hud:
 		jsr update_score
 		jsr time_tick
 		jsr show_speed
 		jmp show_position
 
-; called by: update_hud
 update_score:
 		lda road_rle_state
 		bne l2AA7
@@ -4103,7 +3525,6 @@ update_score:
 		lda speed
 		beq l2AD5
 		lda #$0a
-; jumped to by: update_score
 l2AD5:
 		clc 
 		adc score
@@ -4121,7 +3542,6 @@ l2AD5:
 score_cursor:
 		.null	$02, "#", $05, $01, $07
 
-; called by: update_hud
 show_speed:
 		lda #$00
 		sta min_digits
@@ -4133,7 +3553,6 @@ show_speed:
 		sta hud_speed_ptrs
 		sta hud_sprites + $f
 		sta hud_sprites + $10
-; jumped to by: show_speed
 l2B0E:
 		lda decimal_digits, y
 		sec 
@@ -4145,7 +3564,6 @@ l2B0E:
 		bpl l2B0E
 		rts 
 
-; jumped to by: update_hud
 show_position:
 		lda position
 		clc 
@@ -4153,7 +3571,6 @@ show_position:
 		sta hud_position_ptr
 		rts 
 
-; called by: update_hud
 time_tick:
 		ldx time_lo
 time_count:
@@ -4168,7 +3585,6 @@ time_count:
 		lda #$00
 		sta time_lo
 		sta time_hi
-; jumped to by: time_count
 l2B44:
 		lda frames
 		clc 
@@ -4190,7 +3606,6 @@ l2B44:
 		clc 
 		adc #$01
 		sta minutes
-; jumped to by: time_count
 l2B71:
 		lda #$00
 		sta min_digits
@@ -4206,14 +3621,12 @@ l2B71:
 		lda table_346e, y
 		bcc l2B93
 		ldy #$02
-; jumped to by: time_count
 l2B93:
 		sta hud_sprites + $20
 		lda #$3d
 		sta hud_sprites + $29
 		lda #$00
 		sta hud_sprites + $21
-; jumped to by: time_count
 l2BA0:
 		lda decimal_digits, y
 		sec 
@@ -4244,7 +3657,6 @@ obj_start_lights:
 		sta obj_type, x
 		rts 
 
-; called by: obj_start_lights
 light_sequence:
 		pha 
 		tya 
@@ -4259,7 +3671,6 @@ light_sequence:
 		tay 
 		pla 
 		sta temp
-; jumped to by: light_sequence
 l2BE9:
 		lda light_colours, y
 		bmi l2BFB
@@ -4269,18 +3680,15 @@ l2BE9:
 		jsr wait_frames
 		iny 
 		bne l2BE9
-; jumped to by: light_sequence
 l2BFB:
 		iny 
 		rts 
 
 ; three sequences, each ended by $ff
-; read by: light_sequence
 light_colours:
 		.byte	$08, $09, $0a, $02, $02, $0a, $09, $08, $00, $ff, $09, $08, $07, $07, $07, $08
 		.byte	$09, $00, $ff, $03, $0e, $0d, $05, $05, $0d, $0e, $03, $00, $ff
 
-; called by: level_init
 create_lights:
 		lda #$28
 		sta new_obj_distance
@@ -4295,8 +3703,6 @@ create_lights:
 		sta obj_colour, x
 		rts 
 
-; called by: long_delay, light_sequence
-; jumped to by: short_delay
 wait_frames:
 		lda vic_raster
 		cmp #$f9
@@ -4308,7 +3714,6 @@ wait_frames:
 		bne wait_frames
 		rts 
 
-; called by: obj_car, obj_barrier, obj_ramp, obj_slow_patch, obj_rival, obj_traffic
 test_collision:
 		lda speed
 		beq l2C80
@@ -4324,11 +3729,9 @@ test_collision:
 		beq l2C63
 		cmp #$19
 		bne l2C68
-; jumped to by: test_collision
 l2C63:
 		lda #$04
 		jsr play_sfx
-; jumped to by: test_collision
 l2C68:
 		lda obj_x, x
 		sta collide_dx
@@ -4343,13 +3746,10 @@ l2C68:
 		lda #$ff
 		rts 
 
-; jumped to by: test_collision
 l2C80:
 		lda #$00
 		rts 
 
-; read by: test_collision
-; written by: obj_car, obj_char_obstacle, obj_barrier, obj_ramp, obj_slow_patch, obj_rival, obj_traffic
 collision_range:
 		.byte	$06
 
@@ -4362,7 +3762,6 @@ event_spawn_car_4:
 		lda #$01
 		bcc l2C8F
 		eor #$03
-; jumped to by: event_spawn_car_4
 l2C8F:
 		ora #$80
 		tax 
@@ -4389,7 +3788,6 @@ event_spawn_car_3:
 		lda #$01
 		bcc l2CB7
 		eor #$03
-; jumped to by: event_spawn_car_3
 l2CB7:
 		ora #$80
 		tax 
@@ -4402,7 +3800,6 @@ event_spawn_obstacle_5:
 		lda #$01
 		bcc l2CC9
 		eor #$03
-; jumped to by: event_spawn_obstacle_5
 l2CC9:
 		tax 
 		lda #$05
@@ -4414,7 +3811,6 @@ event_spawn_obstacle_6:
 		lda #$01
 		bcc l2CD9
 		eor #$03
-; jumped to by: event_spawn_obstacle_6
 l2CD9:
 		tax 
 		lda #$06
@@ -4426,7 +3822,6 @@ event_spawn_obstacle_7:
 		lda #$01
 		bcc l2CE9
 		eor #$03
-; jumped to by: event_spawn_obstacle_7
 l2CE9:
 		tax 
 		lda #$07
@@ -4438,7 +3833,6 @@ event_spawn_obstacle_8:
 		lda #$01
 		bcc l2CF9
 		eor #$03
-; jumped to by: event_spawn_obstacle_8
 l2CF9:
 		tax 
 		lda #$08
@@ -4450,7 +3844,6 @@ event_spawn_obstacle_9:
 		lda #$01
 		bcc l2D09
 		eor #$03
-; jumped to by: event_spawn_obstacle_9
 l2D09:
 		tax 
 		lda #$09
@@ -4462,7 +3855,6 @@ event_spawn_obstacle_10:
 		lda #$01
 		bcc l2D19
 		eor #$03
-; jumped to by: event_spawn_obstacle_10
 l2D19:
 		tax 
 		lda #$0a
@@ -4474,7 +3866,6 @@ event_spawn_car_1:
 		lda #$01
 		bcc l2D29
 		eor #$03
-; jumped to by: event_spawn_car_1
 l2D29:
 		ora #$80
 		tax 
@@ -4487,7 +3878,6 @@ event_spawn_car_11:
 		lda #$01
 		bcc l2D3B
 		eor #$03
-; jumped to by: event_spawn_car_11
 l2D3B:
 		ora #$80
 		tax 
@@ -4500,14 +3890,12 @@ event_spawn_car_2:
 		lda #$01
 		bcc l2D4D
 		eor #$03
-; jumped to by: event_spawn_car_2
 l2D4D:
 		ora #$80
 		tax 
 		lda #$02
 		jmp create_object
 
-; called by: game_init
 event_spawn_player:
 		lda #$02
 		sta new_obj_distance
@@ -4524,7 +3912,6 @@ event_spawn_player:
 		dec player_active
 		rts 
 
-; called by: create_rivals
 event_spawn_rival:
 		sta new_obj_distance
 		txa 
@@ -4634,13 +4021,11 @@ event_spawn_barrier:
 		sta obj_lane, x
 		rts 
 
-; called by: level_init
 create_backdrop:
 		ldx backdrop_slot
 		beq l2E4E
 		lda #$00
 		sta obj_type, x
-; jumped to by: create_backdrop
 l2E4E:
 		lda #$01
 		sta new_obj_distance
@@ -4664,34 +4049,27 @@ event_spawn_traffic:
 		sta obj_colour, x
 		rts 
 
-; called by: obj_hazard, obj_slow_patch, player_move, light_sequence, test_collision
 play_sfx:
 		jsr music_sfx
 		ldx obj_index
 		rts 
 
-; read by: irq_playfield
 play_bg_colours:
 		.byte	$03, $01, $00
-; read by: irq_hud
 hud_bg_colours:
 		.byte	$00, $0e, $01
-; read by: set_object_row, compute_bands
 perspective_table:
 		.byte	$12, $11, $10, $0f, $0d, $0c, $0b, $0a, $09, $09, $09, $08, $08, $07, $07, $07
 		.byte	$06, $06, $06, $06, $06, $05, $05, $05, $05, $05, $04, $04, $04, $04, $04, $03
 		.byte	$03, $03, $03, $03, $03, $02, $02, $02, $02, $02, $02, $02, $01, $01, $01, $01
 		.byte	$01, $01, $00, $00, $00, $00, $00, $00
-; read by: set_object_x
 width_table:
 		.byte	$1e, $1e, $1e, $1e, $1e, $1e, $1b, $1b, $1b, $1b, $19, $13, $0f, $0c, $0a, $08
 		.byte	$07, $05, $03, $00
 
-; read by: update_object_frame
 lane_table_ptrs:
 		.addr	lane_table_0, lane_table_0, lane_table_0, lane_table_1, lane_table_2, lane_table_2, lane_table_2, lane_table_2
 
-; read by: update_object_frame
 lane_table_0:
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
 		.fill	23, $01
@@ -4707,28 +4085,21 @@ lane_table_2:
 		.byte	$05, $05, $05, $05, $05, $05, $06, $06, $06, $06, $06, $06, $06, $06, $07, $07
 		.byte	$07, $07, $07, $07, $07, $07, $07
 ; ended by $fe
-; read by: animate_bands, compute_bands
-; written by: animate_bands
 band_positions:
 		.byte	$23, $1e, $19, $14, $0f, $0a, $05, $fe
 ; raster lines, ended by $fe
-; read by: irq_band
-; written by: compute_bands
 band_lines:
 		.byte	$aa, $b2, $ba, $c2, $ca, $da, $f2, $fe
 
 ; object type handlers, indexed by the type in obj_handler ($32b9)
-; read by: run_object_handlers
 obj_handler_table:
 		.addr	obj_none, obj_none_2, obj_car, obj_car, obj_car, obj_char_obstacle, obj_char_obstacle, obj_char_obstacle, obj_char_obstacle, obj_char_obstacle, obj_char_obstacle, obj_car, obj_car, obj_car, obj_slow_patch, obj_hazard
 		.addr	obj_checkpoint, obj_bonus_marker, obj_barrier, obj_ramp, obj_player, obj_rival, obj_none, obj_start_lights, obj_none, obj_traffic, obj_none
 ; event handlers, indexed by an event number (level script, timers)
-; read by: get_event_handler
 event_handler_table:
 		.addr	event_none, event_spawn_car_1, event_spawn_car_2, event_spawn_car_3, event_spawn_car_4, event_spawn_obstacle_5, event_spawn_obstacle_6, event_spawn_obstacle_7, event_spawn_obstacle_8, event_spawn_obstacle_9, event_spawn_obstacle_10, event_spawn_car_11, event_spawn_car_12, event_spawn_car_13, event_spawn_slow_patch, event_spawn_hazard
 		.addr	event_spawn_checkpoint, event_spawn_bonus_marker, event_spawn_barrier, event_spawn_ramp, event_spawn_player, event_spawn_rival, event_none, event_none, event_none, event_spawn_traffic, event_none
 ; object type -> shape data
-; read by: set_object_shape
 obj_shape_table:
 		.addr	$0000, shapes + $e19, shapes + $e36, shapes + $e00, shapes + $e4f, shapes + $1b6, shapes + $450, shapes + $450, shapes + $156, shapes + $181, shapes, shapes + $e00, shapes + $e6c, shapes + $e8f, level_shape, shapes + $90b
 		.addr	shape_checkpoint, shape_bonus_marker, level_shape, shape_ramp, shapes, shapes + $9a7, shapes + $a83, shapes + $eb2, $0000, shapes + $9a7, $0000
@@ -4743,98 +4114,59 @@ shape_checkpoint:
 shape_bonus_marker:
 		.byte	$05, $01, $14, $00, $03, $05, $01, $14, $00, $03, $05, $01, $14, $00, $03, $05
 		.byte	$01, $14, $00, $03, $37, $38, $39, $3a, $3b
-; read by: draw_skid_marks
 screen_row_lo:
 		.byte	<(screen_0 + range(25) * 40)
-; read by: draw_skid_marks
 screen_row_hi:
 		.byte	>(screen_0 + range(25) * 40)
 ; object slots 1..$23, one array per field
-; read by: move_objects, build_sprites, draw_object, update_object_frame, find_free_object, set_object_shape, event_timer_reset, run_object_handlers, test_collision
-; written by: move_objects, create_object, obj_checkpoint, obj_start_lights, create_backdrop
 obj_type:
 		.fill	27, $00
 		.byte	$17, $16, $15, $15, $15, $15, $15, $15, $14, $00, $00, $00, $00
-; read by: draw_object_shape, player_move, player_reset, steer_left, steer_right, test_collision
-; written by: draw_backdrop, set_object_x, steer_left, steer_right, create_lights, event_spawn_player, event_spawn_bonus_marker, event_spawn_checkpoint, event_spawn_ramp
-; modified by: steer_left, steer_right
 obj_x:
 		.fill	27, $00
 		.byte	$1a, $10, $16, $10, $17, $1d, $2a, $24, $1d, $00, $00, $00, $00
-; read by: draw_object_shape, set_object_x, draw_skid_marks
-; written by: draw_backdrop, set_object_row, player_move, player_control, create_lights, event_spawn_player, event_spawn_bonus_marker, event_spawn_checkpoint, event_spawn_ramp
 obj_row:
 		.fill	27, $00
 		.byte	$08, $09, $0f, $12, $12, $0e, $12, $10, $12, $00, $00, $00, $00
-; read by: move_objects, build_sprites, update_object_frame, set_object_row, obj_checkpoint, obj_bonus_marker, obj_rival, obj_traffic, test_collision
-; written by: move_objects, create_object, obj_rival, obj_traffic
 obj_distance:
 		.fill	27, $00
 		.byte	$28, $01, $10, $07, $06, $11, $09, $0d, $02, $00, $00, $00, $00
-; read by: draw_object_shape, set_player_frame
-; written by: update_object_frame, player_move, player_control, steer_left, steer_right
 obj_frame:
 		.fill	27, $00
 		.byte	$06, $00, $01, $00, $00, $01, $00, $00, $00, $00, $00, $00, $00
 ; $80 sprite, $04 inactive, $03 side
-; read by: move_objects, build_sprites, draw_object_shape, update_object_frame, set_object_x, event_timer_reset, run_object_handlers
-; written by: create_object
 obj_flags:
 		.fill	27, $00
 		.byte	$80, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
-; read by: update_object_frame, set_player_frame
-; written by: set_object_shape
 obj_shape_lo:
 		.fill	27, $00
 		.byte	$b2, $83, $a7, $a7, $a7, $a7, $a7, $a7, $00, $00, $00, $00, $00
-; read by: update_object_frame, set_player_frame
-; written by: set_object_shape
 obj_shape_hi:
 		.fill	27, $00
 		.byte	$8e, $8a, $89, $89, $89, $89, $89, $89, $80, $00, $00, $00, $00
-; read by: draw_object_shape
-; written by: update_object_frame, set_player_frame
 obj_frame_lo:
 		.fill	27, $00
 		.byte	$cf, $85, $da, $b6, $b6, $da, $b6, $b6, $1e, $00, $00, $00, $00
-; read by: draw_object_shape
-; written by: update_object_frame, set_player_frame
 obj_frame_hi:
 		.fill	27, $00
 		.byte	$8e, $8a, $89, $89, $89, $89, $89, $89, $80, $00, $00, $00, $00
-; read by: set_object_x, car_follow_road, rival_wander
-; written by: car_follow_road, rival_wander, event_spawn_rival, event_spawn_bonus_marker, event_spawn_checkpoint, event_spawn_ramp, event_spawn_slow_patch, event_spawn_hazard, event_spawn_barrier, event_spawn_traffic
-; modified by: rival_wander
 obj_lane:
 		.fill	29, $00
 		.byte	$0e, $09, $10, $15, $1e, $1d, $00, $00, $00, $00, $00
-; read by: move_objects, run_object_handlers, obj_rival, test_collision
-; written by: move_objects, obj_rival
 obj_distance_hi:
 		.fill	40, $00
-; read by: obj_rival, obj_traffic
-; written by: obj_rival, event_spawn_rival, event_spawn_traffic
 obj_speed:
 		.fill	29, $00
 		.byte	$04, $03, $04, $03, $04, $03, $00, $00, $00, $00, $00
-; read by: run_object_handlers
-; written by: create_object
 obj_handler:
 		.fill	27, $00
 		.byte	$17, $16, $15, $15, $15, $15, $15, $15, $14, $00, $00, $00, $00
-; read by: draw_object_shape, update_object_frame, set_object_x, player_reset, test_collision
-; written by: update_object_frame, set_player_frame
 obj_width:
 		.fill	27, $00
 		.byte	$0c, $20, $05, $06, $06, $05, $06, $06, $06, $00, $00, $00, $00
-; read by: draw_object_shape, update_object_frame
-; written by: update_object_frame, set_player_frame
 obj_height:
 		.fill	27, $00
 		.byte	$03, $08, $02, $03, $03, $02, $03, $03, $03, $00, $00, $00, $00
-; read by: draw_object_shape, obj_rival, rival_wander
-; written by: update_object_frame, set_player_frame, rival_wander, create_lights, event_spawn_rival, event_spawn_traffic
-; modified by: rival_wander
 obj_colour:
 		.fill	29, $00
 		.byte	$c4, $bc, $b4, $ad, $a5, $9e, $05, $00, $00, $00, $00
@@ -4859,109 +4191,50 @@ time_bonus_text:
 
 status_window:
 		.byte	$06, $00, $00, $28, $06, $00
-; read by: time_count
 table_346e:
 		.byte	$00, $2b, $43
 var_3471:		.byte	$00
-; read by: level_init, load_level_graphics, start_level_script, draw_hud, level_complete, time_bonus
-; written by: new_game
-; modified by: level_complete
 level:		.byte	$01
-; read by: out_of_time
-; written by: new_game
-; modified by: use_credit
 credits:		.byte	$03
 ; 24 bits, low first
-; read by: position_bonus, position_bonus_screen, update_score
-; written by: new_game, position_bonus, use_credit, position_bonus_screen, update_score
 score:
 		.byte	$00, $00, $00
-; read by: wait_any_key_to_start
-; written by: new_game
-; modified by: wait_any_key_to_start
 title_shown:		.byte	$01
 ; 4 x (event, countdown)
-; read by: run_event_timers
-; written by: script_event_176d, script_timer_event, run_event_timers, level_init
 event_timers:
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00
-; read by: read_keys, time_bonus, out_of_time, position_bonus_screen, obj_player, time_tick, time_count
-; written by: level_init, time_bonus, time_count
 time_lo:		.byte	$51
-; read by: time_bonus, position_bonus_screen, obj_player, time_count
-; written by: level_init, time_bonus, time_count
 time_hi:		.byte	$03
-; read by: position_bonus, checkpoint_screen, show_position
-; written by: run_object_handlers, draw_hud
 position:		.byte	$07
 ; 0-$aa, high gear from $64
-; read by: road_advance, obj_barrier, obj_ramp, slow_down, check_level_end, set_player_frame, player_control, gear_delay, update_score, show_speed, test_collision
-; written by: level_init, obj_ramp, slow_down, player_control, gear_delay
-; modified by: player_control
 speed:		.byte	$00
-; read by: draw_backdrop, copy_playfield, copy_colours, draw_object_shape, fill_colour_buffer, steer_right, draw_skid_marks
-; written by: game_init, steer_left, steer_right
-; modified by: steer_left, steer_right
 scroll_x:		.byte	$10
 var_3485:		.byte	$00
-; written by: next_script_record
 var_3486:		.byte	$00
-; read by: road_advance
-; written by: next_segment_row, start_level_script
-; modified by: next_script_record
 segment_state:		.byte	$01
-; written by: next_script_record
-; modified by: road_advance
 segment_count:		.byte	$00
-; read by: draw_backdrop, create_backdrop
-; written by: create_backdrop
 backdrop_slot:		.byte	$1c
 ; 1 crash, $ff jump
-; read by: obj_car, obj_char_obstacle, obj_slow_patch, player_move, obj_player, player_control, obj_rival, draw_skid_marks, obj_traffic
-; written by: obj_car, obj_barrier, obj_ramp, player_move, obj_rival, obj_traffic
 crash_state:		.byte	$00
-; read by: obj_rival, obj_traffic
-; written by: read_keys
-; modified by: read_keys
 fire_pressed:		.byte	$00
 var_348c:		.byte	$00
-; read by: obj_player, toggle_gear
-; written by: level_init, toggle_gear
-; modified by: obj_player
 gear_delay_count:		.byte	$00
-; read by: time_count
-; written by: level_init, time_count
 frames:		.byte	$01
-; read by: level_init, time_bonus_screen, time_count
-; written by: time_count
 seconds:		.byte	$00
-; read by: time_bonus_screen, time_count
-; written by: level_init, time_count
 minutes:		.byte	$00
-; read by: message_tick, bonus_message
-; written by: show_message
-; modified by: message_tick
 message_time_left:		.byte	$00
-; read by: message_tick
-; written by: show_message
 message_index:		.byte	$00
-; modified by: player_control
 accel_count:		.byte	$00
 var_3494:		.byte	$00
-; read by: draw_skid_marks
-; written by: clear_window
-; modified by: event_spawn_player
 player_active:		.byte	$ff
 
 ; ---------------------------------------------------------------- crack
 ; crack: copies the end picture from $b100 to $8000
-; called by: end_sequence
 show_end_picture:
 		lda #$34
 		sta cpu_port
 		sei 
 		ldx #$00
-; jumped to by: show_end_picture
 l3507:
 		lda end_picture_copier, x
 		sta end_copier_ram, x
@@ -4971,7 +4244,6 @@ l3507:
 		jmp end_copier_ram
 
 ; code, runs at $0200 with $01=$34
-; read by: show_end_picture
 end_picture_copier:
 		.logical end_copier_ram
 end_copy_page:
@@ -4994,20 +4266,17 @@ end_copy_dest = * + 1
 		.here
 
 ; crack: the left arrow key finishes the level
-; called by: scan_keyboard
 crack_level_skip:
 		lda cia1_port_b
 		cmp #$fd
 		bne l353C
 		jmp level_complete
 
-; jumped to by: crack_level_skip
 l353C:
 		rts 
 
 
 ; ---------------------------------------------------------------- print driver
-; called by: game_init
 print_init:
 		lda #<print_normal
 		sta print_vector
@@ -5015,8 +4284,6 @@ print_init:
 		sta print_vector + $1
 		rts 
 
-; called by: print_string
-; jumped to by: checkpoint_screen, position_bonus_screen
 print_char:
 		sta print_char_code
 		pha 
@@ -5034,7 +4301,6 @@ print_char:
 ctl_nop:
 		rts 
 
-; called by: print_char
 print_dispatch:
 		jmp (print_vector)
 
@@ -5045,11 +4311,9 @@ print_normal:
 		cmp win_width
 		bcc l3831
 		jsr ctl_newline
-; jumped to by: print_normal
 l3831:
 		jmp put_char
 
-; jumped to by: print_normal
 print_control:
 		jsr times_3
 		sta control_x3
@@ -5057,7 +4321,6 @@ print_control:
 		bne l3842
 		jmp print_run_control
 
-; jumped to by: print_control
 l3842:
 		sta params_left
 		lda print_vector
@@ -5072,13 +4335,11 @@ l3842:
 		sta param_index
 		rts 
 
-; called by: print_control, skip_strings
 times_3:
 		sta temp
 		asl 
 		adc temp
 		tax 
-; jumped to by: print_collect_param
 l3867:
 		rts 
 
@@ -5092,7 +4353,6 @@ print_collect_param:
 		sta print_vector
 		lda saved_vector_hi
 		sta print_vector + $1
-; jumped to by: print_control
 print_run_control:
 		ldx control_x3
 		lda ctl_0, x
@@ -5102,12 +4362,10 @@ print_run_control:
 		lda params
 		jmp (jump_vector)
 
-; called by: print_normal
 ctl_newline:
 		ldx #$00
 		ldy cursor_y
 		iny 
-; jumped to by: ctl_cursor, cursor_home
 l389B:
 		stx cursor_x
 		sty cursor_y
@@ -5143,7 +4401,6 @@ ctl_window:
 		sta win_width
 		lda params + $3
 		sta win_height
-; called by: ctl_clear_window
 cursor_home:
 		ldx #$00
 		ldy #$00
@@ -5189,12 +4446,10 @@ ctl_clear_window:
 		sta window_row_ptr + $1
 		lda win_height
 		sta blit_rows
-; jumped to by: ctl_clear_window
 l3924:
 		lda #$20
 		ldy win_width
 		dey 
-; jumped to by: ctl_clear_window
 l392A:
 		sta (window_row_ptr), y
 		dey 
@@ -5210,34 +4465,27 @@ l392A:
 		bne l3924
 		rts 
 
-; jumped to by: show_message, message_tick
 print_nth_string:
 		jsr skip_strings
 ; X lo, Y hi, ended by $00
-; called by: show_message, message_tick, draw_hud, show_title, title_screen, clear_window, game_finished, time_bonus_screen, print_with_prefix, update_score, ctl_substring
-; jumped to by: print_window, draw_hud, time_bonus_screen, print_with_prefix, print_number
 print_string:
 		stx blit_src
 		sty blit_src + $1
 		ldy #$00
-; jumped to by: print_string
 l394A:
 		lda (blit_src), y
 		iny 
 		bne l3951
 		inc blit_src + $1
-; jumped to by: print_string
 l3951:
 		ldx params_left
 		bne l3959
 		tax 
 		beq l395F
-; jumped to by: print_string
 l3959:
 		jsr print_char
 		jmp l394A
 
-; jumped to by: print_string
 l395F:
 		tya 
 		clc 
@@ -5246,22 +4494,18 @@ l395F:
 		ldy blit_src + $1
 		bcc l3969
 		iny 
-; jumped to by: print_string
 l3969:
 		rts 
 
-; called by: print_nth_string
 skip_strings:
 		stx blit_src
 		sty blit_src + $1
-; jumped to by: skip_strings
 l396E:
 		sec 
 		sbc #$01
 		bmi l399B
 		pha 
 		ldy #$00
-; jumped to by: skip_strings
 l3976:
 		lda (blit_src), y
 		beq l398B
@@ -5273,11 +4517,9 @@ l3976:
 		clc 
 		adc ctl_param_count, x
 		tay 
-; jumped to by: skip_strings
 l3988:
 		jmp l3976
 
-; jumped to by: skip_strings
 l398B:
 		iny 
 		tya 
@@ -5289,14 +4531,11 @@ l398B:
 		sta blit_src + $1
 		pla 
 		bpl l396E
-; jumped to by: skip_strings
 l399B:
 		ldx blit_src
 		ldy blit_src + $1
 		rts 
 
-; called by: ctl_repeat
-; jumped to by: print_normal
 put_char:
 		lda cursor_x
 		clc 
@@ -5308,17 +4547,14 @@ put_char:
 		lda #$13
 		bne l39BD
 
-; jumped to by: put_char
 l39B3:
 		cmp #$3a
 		bcs l39BA
 		clc 
 		adc #$07
-; jumped to by: put_char
 l39BA:
 		clc 
 		adc #$36
-; jumped to by: put_char
 l39BD:
 		sta (print_screen_ptr), y
 		lda print_colour
@@ -5327,68 +4563,32 @@ l39BD:
 ctl_nop_2:
 		rts 
 
-; read by: print_string
-; written by: print_control
-; modified by: print_collect_param
 params_left:
 		.byte	$00
-; read by: print_collect_param
-; written by: print_control
-; modified by: print_collect_param
 param_index:		.byte	$01
-; read by: print_run_control, ctl_cursor, ctl_window, ctl_repeat, ctl_substring
-; written by: print_collect_param
-; modified by: ctl_repeat
 params:
 		.byte	$07, $05, $28, $06
-; read by: print_collect_param
-; written by: print_control
 saved_vector_lo:		.byte	$22
-; read by: print_collect_param
-; written by: print_control
 saved_vector_hi:		.byte	$38
-; read by: print_run_control
-; written by: print_control
 control_x3:		.byte	$03
 
-; read by: print_dispatch, print_control
-; written by: print_init, print_control, print_collect_param
 print_vector:
 		.addr	print_normal
 
-; read by: print_char, put_char
-; written by: print_char
 print_char_code:
 		.byte	$20
-; read by: ctl_clear_window, put_char
-; written by: ctl_window
 win_x:		.byte	$00
-; read by: ctl_newline
-; written by: ctl_window
 win_y:		.byte	$00
-; read by: print_normal, ctl_clear_window
-; written by: ctl_window
 win_width:		.byte	$28
-; read by: ctl_clear_window
-; written by: ctl_window
 win_height:		.byte	$06
-; read by: put_char
-; written by: ctl_colour
 print_colour:		.byte	$07
-; read by: print_normal, put_char
-; written by: ctl_newline, ctl_column
-; modified by: ctl_left, put_char
 cursor_x:		.byte	$1c
-; read by: ctl_newline
-; written by: ctl_newline
 cursor_y:		.byte	$05
 
 ; control codes: handler, parameter count
-; read by: print_run_control
 ctl_0:
 		.addr	ctl_nop
 
-; read by: print_control, skip_strings
 ctl_param_count:
 		.byte	$00
 
@@ -5437,13 +4637,11 @@ ctl_11:
 		.byte	$02
 
 ; ---------------------------------------------------------------- keyboard
-; called by: irq_hud
 scan_keyboard:
 		ldx #$00
 		ldy #$00
 		lda #$fe
 		sta column_mask
-; jumped to by: scan_keyboard
 l3A08:
 		lda #$ff
 		sta cia1_port_a
@@ -5455,22 +4653,18 @@ l3A08:
 		beq l3A20
 		lda kb_state, y
 		bcc l3A2D
-; jumped to by: scan_keyboard
 l3A20:
 		lda column_mask
 		sta cia1_port_a
 		jsr crack_level_skip
 		sec 
 		rol column_mask
-; jumped to by: scan_keyboard
 l3A2D:
 		jmp l3A36
 
-; jumped to by: scan_keyboard
 l3A30:
 		jsr read_joystick
 		lda joy_state
-; jumped to by: scan_keyboard
 l3A36:
 		cmp kb_state, y
 		beq l3A73
@@ -5482,7 +4676,6 @@ l3A36:
 		tya 
 		pha 
 		ldy #$08
-; jumped to by: scan_keyboard
 l3A4E:
 		ror changed_keys
 		bcc l3A68
@@ -5493,14 +4686,11 @@ l3A4E:
 		lda #$ff
 		bne l3A65
 
-; jumped to by: scan_keyboard
 l3A60:
 		jsr key_released
 		lda #$00
-; jumped to by: scan_keyboard
 l3A65:
 		sta key_down, x
-; jumped to by: scan_keyboard
 l3A68:
 		inx 
 		ror new_state
@@ -5509,13 +4699,11 @@ l3A68:
 		pla 
 		tay 
 		bpl l3A78
-; jumped to by: scan_keyboard
 l3A73:
 		txa 
 		clc 
 		adc #$08
 		tax 
-; jumped to by: scan_keyboard
 l3A78:
 		iny 
 		cpx #$48
@@ -5530,11 +4718,9 @@ l3A78:
 		jsr key_pressed
 		lda repeat_rate
 		sta repeat_count
-; jumped to by: scan_keyboard, key_pressed
 l3A97:
 		rts 
 
-; called by: scan_keyboard
 key_pressed:
 		lda key_free
 		beq l3A97
@@ -5548,30 +4734,25 @@ key_pressed:
 		cpy #$08
 		bne l3AB1
 		ldy #$00
-; jumped to by: key_pressed
 l3AB1:
 		sty key_write
 		dec key_free
 		stx repeat_key
 		lda repeat_delay
 		sta repeat_count
-; jumped to by: key_pressed
 l3AC0:
 		pla 
 		tay 
 		rts 
 
-; called by: scan_keyboard
 key_released:
 		cpx repeat_key
 		bne l3ACD
 		lda #$ff
 		sta repeat_key
-; jumped to by: key_released, get_key
 l3ACD:
 		rts 
 
-; called by: read_keys, out_of_time, wait_key, flush_keys
 get_key:
 		lda key_free
 		sec 
@@ -5584,7 +4765,6 @@ get_key:
 		cpx #$08
 		bne l3AE6
 		ldx #$00
-; jumped to by: get_key
 l3AE6:
 		stx key_read
 		inc key_free
@@ -5592,26 +4772,21 @@ l3AE6:
 		cmp #$00
 		rts 
 
-; called by: wait_any_key_to_start, game_over
-; jumped to by: show_title
 wait_key:
 		jsr get_key
 		beq wait_key
 		rts 
 
-; called by: restart_level, game_init
 flush_keys:
 		pha 
 		lda #$ff
 		sta repeat_key
-; jumped to by: flush_keys
 l3AFE:
 		jsr get_key
 		bne l3AFE
 		pla 
 		rts 
 
-; called by: game_init
 keyboard_init:
 		lda #$08
 		sta key_free
@@ -5623,7 +4798,6 @@ keyboard_init:
 		sta repeat_rate
 		rts 
 
-; called by: scan_keyboard
 read_joystick:
 		txa 
 		pha 
@@ -5632,7 +4806,6 @@ read_joystick:
 		lda #$ff
 		sta joy_state
 		ldx #$04
-; jumped to by: read_joystick
 l3B25:
 		ldy joy_keys, x
 		lda key_down, y
@@ -5650,7 +4823,6 @@ l3B25:
 		txa 
 		ora #$0c
 		tax 
-; jumped to by: read_joystick
 l3B46:
 		txa 
 		and #$03
@@ -5658,7 +4830,6 @@ l3B46:
 		txa 
 		ora #$03
 		tax 
-; jumped to by: read_joystick
 l3B4F:
 		stx joy_state
 		pla 
@@ -5667,77 +4838,38 @@ l3B4F:
 		tax 
 		rts 
 
-; read by: key_pressed
 key_ascii_table:
 		.enc	"none"
 		.text	$7f, $0d, $00, $0b, $07, $08, $09, $00, "3WA4ZSE", $00, "5RD6CFTX7YG8BHUV"
 		.text	"9IJ0MKON+PL-", $00, ":@", $00, "$*", $00, $00, $00, $00, $00, $00, "1", $1b, $00, "2 ", $06, "Q", $1b
 		.text	$03, $04, $01, $02, $05, $00, $00, $00
 
-; read by: scan_keyboard
-; written by: scan_keyboard
-; modified by: scan_keyboard
 column_mask:
 		.byte	$ff
-; read by: scan_keyboard
-; written by: scan_keyboard
-; modified by: scan_keyboard
 new_state:		.byte	$00
-; written by: scan_keyboard
-; modified by: scan_keyboard
 changed_keys:		.byte	$ff
-; read by: scan_keyboard
-; written by: scan_keyboard
 kb_state:
 		.byte	$ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
-; read by: scan_keyboard, key_released
-; written by: key_pressed, key_released, flush_keys, keyboard_init
 repeat_key:		.byte	$ff
-; written by: scan_keyboard, key_pressed
-; modified by: scan_keyboard
 repeat_count:		.byte	$00
-; read by: key_pressed
-; written by: keyboard_init
 repeat_delay:		.byte	$14
-; read by: scan_keyboard
-; written by: keyboard_init
 repeat_rate:		.byte	$05
-; read by: get_key
-; written by: key_pressed
 key_buffer:
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00
-; read by: key_pressed
-; written by: key_pressed
 key_write:		.byte	$00
-; read by: get_key
-; written by: get_key
 key_read:		.byte	$00
-; read by: key_pressed, get_key
-; written by: keyboard_init
-; modified by: key_pressed, get_key
 key_free:		.byte	$08
-; read by: get_key
-; written by: get_key
 saved_x:		.byte	$00
-; read by: player_handler, scan_keyboard, read_joystick
-; written by: read_joystick
-; modified by: read_joystick
 joy_state:		.byte	$ff
 
-; read by: read_joystick
-; written by: game_init
 joy_keys:
 		.text	"27/,5"
 
-; read by: scan_keyboard, read_joystick
-; written by: scan_keyboard
 key_down:
 		.fill	72, $00
 		.byte	$60
-; read by: ctl_newline
 text_row_lo:
 		.byte	<(screen_0 + range(25) * 40)
-; read by: ctl_newline
 text_row_hi:
 		.byte	>(screen_0 + range(25) * 40)
 ; ---------------------------------------------------------------- graphics
@@ -5768,12 +4900,10 @@ level_chars = charset_play + $780
 charset_hud:
 		.binary	"charset_hud.bin"
 
-; written by: restore_status_line, clear_screens, load_sprite_block, show_gear
 screen_0:
 		.binary	"screen_0.bin"
 screen_0_play = screen_0 + $f0
 
-; written by: clear_screens, load_sprite_block
 screen_1:
 		.binary	"screen_1.bin"
 
@@ -5786,7 +4916,6 @@ end_bitmap = $6000	; VIC bank 1 + $2000, fixed by $d018
 shapes:
 		.binary	"shapes.bin"
 
-; read by: start_level_script
 		.include "level_data.asm"
 ; end picture after the copy to shapes: bitmap, screen, colours
 end_screen_src = shapes + $1f40
@@ -5801,106 +4930,56 @@ end_picture_end:
 		.cerror	end_picture > $d000 || end_picture_end < $e000, "only the end picture may sit under I/O"
 ; I/O register names as single-address labels (from Deflower's c64_io.flo), so that
 ; cisco.flo can declare the RAM under the I/O area as data.
-; written by: load_sprite_block
 vic_sprite_coords = $d000
-; written by: load_sprite_block
 vic_sprite_x_high_bits = $d010
-; read by: set_raster, end_sequence, screen_off
-; written by: video_init, set_raster, end_sequence, screen_off
 vic_control_1 = $d011
-; read by: copy_colours, obj_hazard, obj_slow_patch, end_wait, obj_rival, rival_wander, wait_frames, event_spawn_rival, event_spawn_hazard
-; written by: set_raster
 vic_raster = $d012
-; written by: load_sprite_block, end_sequence
 vic_sprite_enable = $d015
-; written by: video_init, end_sequence
 vic_control_2 = $d016
-; written by: load_sprite_block
 vic_sprite_double_height = $d017
-; written by: video_init, irq_hud, irq_playfield, end_sequence
 vic_memory_setup = $d018
-; written by: video_init, irq, end_sequence
 vic_irq_status = $d019
-; written by: video_init, end_sequence
 vic_irq_enable = $d01a
-; written by: load_sprite_block
 vic_sprite_multicolor = $d01c
-; written by: load_sprite_block
 vic_sprite_double_width = $d01d
-; written by: irq_hud, end_sequence
-; modified by: find_free_object
 border_color = $d020
-; written by: irq_hud, irq_playfield, irq_band, end_sequence
 background_color = $d021
-; written by: irq_hud, irq_playfield
 background_color_1 = $d022
-; written by: irq_hud, irq_playfield
 background_color_2 = $d023
-; written by: load_sprite_block
 sprite_multicolor_1 = $d025
-; written by: load_sprite_block
 sprite_multicolor_2 = $d026
-; written by: load_sprite_block
 vic_sprite_colors = $d027
-; written by: music_voices, music_sfx_voice
 voice1_frequency = $d400
-; written by: music_voices
 voice1_pulse_width = $d402
-; written by: music_play, music_voices, music_tune_2, tune_init
 voice1_control = $d404
-; written by: music_voices, music_tune_2
 voice1_attack_decay = $d405
-; written by: music_voices, music_tune_2
 voice1_sustain_release = $d406
-; written by: music_play, tune_init
 voice2_control = $d40b
-; written by: music_sfx_voice
 voice3_pulse_width = $d410
-; written by: sfx_start, tune_init
 voice3_control = $d412
-; written by: tune_init
 filter_control = $d417
-; written by: tune_init
 sid_vol_filter = $d418
-; written by: copy_colours, restore_status_line, clear_screens, show_gear
 color_ram = $d800
-; read by: scan_keyboard, read_joystick
-; written by: scan_keyboard
 cia1_port_a = $dc00
-; read by: crack_level_skip, scan_keyboard, read_joystick
 cia1_port_b = $dc01
-; written by: video_init, end_sequence
 cia1_irq_control = $dc0d
-; read by: video_init, end_sequence
-; written by: video_init, end_sequence
 cia2_port_a = $dd00
-; read by: video_init, end_sequence
-; written by: video_init, end_sequence
 cia2_direction_a = $dd02
 
 ; 64 wide, 19 rows
-; read by: copy_colours
-; written by: fill_colour_buffer, colour_row
 colour_buffer:
 		.fill	1280, $00
 
 ; ---------------------------------------------------------------- music
-; called by: game_init, level_init, end_sequence, obj_start_lights
-; jumped to by: read_keys
 music_init:
 		jmp tune_init
 
-; called by: game_init, end_sequence
-; jumped to by: read_keys, music_voices
 music_stop:
 		jmp tune_stop
 
-; called by: play_sfx
-; jumped to by: read_keys
 music_sfx:
 		jmp sfx_start
 
-; called by: irq_hud, end_wait
 music_play:
 		bit music_vars
 		bmi lE526
@@ -5913,18 +4992,14 @@ music_voices:
 		bmi lE520
 		jmp lE523
 
-; jumped to by: music_voices
 lE520:
 		jmp music_tune_2
 
-; jumped to by: music_voices
 lE523:
 		jmp music_sfx_voice
 
-; jumped to by: music_play
 lE526:
 		ldx #$02
-; jumped to by: music_voices
 lE528:
 		lda #$00
 		sta music_vars + $23, x
@@ -5939,7 +5014,6 @@ lE528:
 		sta music_vars + $29
 		lda #$40
 		sta music_vars
-; jumped to by: music_play
 lE548:
 		ldx #$02
 		lda current_tune
@@ -5947,7 +5021,6 @@ lE548:
 		bne lE556
 		jsr music_voices
 		ldx #$01
-; jumped to by: music_voices
 lE556:
 		lda music_vars + $3, x
 		sta music_vars + $6
@@ -5955,11 +5028,9 @@ lE556:
 		bmi lE564
 		jmp lE6A7
 
-; jumped to by: music_voices
 lE564:
 		lda music_vars + $2a
 		sta music_vars + $29
-; jumped to by: music_voices
 lE56A:
 		lda music_vars + $3, x
 		sta music_vars + $6
@@ -5971,11 +5042,9 @@ lE56A:
 		beq lE586
 		jmp lE691
 
-; jumped to by: music_voices
 lE583:
 		jmp lE6A7
 
-; jumped to by: music_voices
 lE586:
 		ldy #$00
 		lda music_vars + $3b, x
@@ -5987,7 +5056,6 @@ lE586:
 		lda #$00
 		sta music_vars + $5d, x
 		stx music_vars + $20
-; jumped to by: music_voices
 lE59F:
 		ldy music_vars + $23, x
 		lda (music_ptr_1), y
@@ -5998,13 +5066,11 @@ lE59F:
 		sta music_vars + $23, x
 		jmp lE59F
 
-; jumped to by: music_voices
 lE5B3:
 		cmp #$fe
 		bne lE5BA
 		jmp music_stop
 
-; jumped to by: music_voices
 lE5BA:
 		bpl lE5C7
 		and #$7f
@@ -6012,7 +5078,6 @@ lE5BA:
 		inc music_vars + $23, x
 		iny 
 		lda (music_ptr_1), y
-; jumped to by: music_voices
 lE5C7:
 		tay 
 		lda pattern_lo, y
@@ -6034,15 +5099,12 @@ lE5C7:
 		sta music_vars + $74, x
 		jmp lE5FC
 
-; jumped to by: music_voices
 lE5F4:
 		lda music_vars + $6f, x
 		and #$1f
 		sta music_vars + $47, x
-; jumped to by: music_voices
 lE5FC:
 		inc music_vars + $26, x
-; jumped to by: music_voices
 lE5FF:
 		lda music_vars + $50, x
 		bmi lE640
@@ -6070,7 +5132,6 @@ lE5FF:
 		sta music_vars + $57, x
 		lda music_vars + $53
 		sta music_vars + $54, x
-; jumped to by: music_voices
 lE640:
 		ldy music_vars + $26, x
 		clc 
@@ -6104,11 +5165,9 @@ lE640:
 		lda #$00
 		sta music_vars + $26, x
 		inc music_vars + $23, x
-; jumped to by: music_voices
 lE68E:
 		jmp lE8DF
 
-; jumped to by: music_voices
 lE691:
 		lda music_vars + $50, x
 		bmi lE6A7
@@ -6119,7 +5178,6 @@ lE691:
 		sta music_vars + $38, x
 		lda #$ff
 		sta music_vars + $63, x
-; jumped to by: music_voices
 lE6A7:
 		lda music_vars + $47, x
 		asl 
@@ -6153,7 +5211,6 @@ lE6A7:
 		sta music_vars + $44, x
 		jmp lE710
 
-; jumped to by: music_voices
 lE6F7:
 		lda music_vars + $6f, x
 		and #$20
@@ -6165,7 +5222,6 @@ lE6F7:
 		lda music_vars + $44, x
 		sbc #$00
 		sta music_vars + $44, x
-; jumped to by: music_voices
 lE710:
 		lda music_vars + $6e
 		bpl lE769
@@ -6183,7 +5239,6 @@ lE710:
 		bne lE734
 		jmp lE8DF
 
-; jumped to by: music_voices
 lE734:
 		ldx music_vars + $6
 		sta voice1_control, x
@@ -6196,7 +5251,6 @@ lE734:
 		sta music_vars + $5d, x
 		jmp lE903
 
-; jumped to by: music_voices
 lE74B:
 		sta music_vars + $54, x
 		iny 
@@ -6213,7 +5267,6 @@ lE74B:
 		sta music_vars + $5d, x
 		jmp lE8DF
 
-; jumped to by: music_voices
 lE769:
 		lda music_vars + $6e
 		and #$01
@@ -6227,7 +5280,6 @@ lE769:
 		sta music_vars + $66, x
 		jmp lE797
 
-; jumped to by: music_voices
 lE784:
 		lda #$6f
 		ldy music_vars + $6
@@ -6237,14 +5289,12 @@ lE784:
 		sta voice1_control, y
 		jmp lE903
 
-; jumped to by: music_voices
 lE797:
 		lda music_vars + $6e
 		and #$02
 		bne lE7A1
 		jmp lE82E
 
-; jumped to by: music_voices
 lE7A1:
 		lda music_vars + $54, x
 		bpl lE7CA
@@ -6256,10 +5306,8 @@ lE7A1:
 		adc #$0c
 		jmp lE7B9
 
-; jumped to by: music_voices
 lE7B6:
 		lda music_vars + $4a, x
-; jumped to by: music_voices
 lE7B9:
 		asl 
 		tay 
@@ -6269,7 +5317,6 @@ lE7B9:
 		sta music_vars + $44, x
 		jmp lE82E
 
-; jumped to by: music_voices
 lE7CA:
 		lda music_vars + $6e
 		and #$40
@@ -6279,7 +5326,6 @@ lE7CA:
 		bcc lE7DD
 		lda #$60
 		sta music_vars + $72
-; jumped to by: music_voices
 lE7DD:
 		lda music_vars + $63, x
 		cmp music_vars + $77
@@ -6300,7 +5346,6 @@ lE7DD:
 		sta music_vars + $79, x
 		jmp lE82E
 
-; jumped to by: music_voices
 lE80C:
 		sec 
 		lda music_vars + $57, x
@@ -6316,7 +5361,6 @@ lE80C:
 		sta music_vars + $79, x
 		jmp lE82E
 
-; jumped to by: music_voices
 lE82E:
 		lda music_vars + $6e
 		and #$04
@@ -6330,7 +5374,6 @@ lE82E:
 		bcc lE84A
 		cmp #$06
 		bcc lE85F
-; jumped to by: music_voices
 lE84A:
 		clc 
 		lda music_vars + $41, x
@@ -6341,7 +5384,6 @@ lE84A:
 		sta music_vars + $44, x
 		jmp lE871
 
-; jumped to by: music_voices
 lE85F:
 		sec 
 		lda music_vars + $41, x
@@ -6350,7 +5392,6 @@ lE85F:
 		lda music_vars + $44, x
 		sbc #$00
 		sta music_vars + $44, x
-; jumped to by: music_voices
 lE871:
 		lda music_vars + $6e
 		and #$08
@@ -6373,7 +5414,6 @@ lE871:
 		sta music_vars + $41, x
 		lda freq_table + $1, y
 		sta music_vars + $44, x
-; jumped to by: music_voices
 lE89F:
 		lda music_vars + $6e
 		and #$10
@@ -6391,7 +5431,6 @@ lE89F:
 		sta voice1_control, y
 		jmp lE903
 
-; jumped to by: music_voices
 lE8C4:
 		lda music_vars + $6e
 		and #$20
@@ -6401,14 +5440,12 @@ lE8C4:
 		cmp #$07
 		bcc lE8D7
 		lda #$41
-; jumped to by: music_voices
 		.byte	$2c	; bit abs: skips the lda #$11
 lE8D7:
 		lda #$11
 		sta music_vars + $54, x
 		jmp lE8DF
 
-; jumped to by: music_voices
 lE8DF:
 		ldy music_vars + $6
 		lda music_vars + $54, x
@@ -6422,7 +5459,6 @@ lE8DF:
 		sta voice1_pulse_width, y
 		lda music_vars + $5a, x
 		sta voice1_frequency + $3, y
-; jumped to by: music_voices
 lE903:
 		inc music_vars + $60, x
 		inc music_vars + $66, x
@@ -6431,12 +5467,10 @@ lE903:
 		bmi lE912
 		jmp lE56A
 
-; jumped to by: music_voices
 lE912:
 		rts 
 
 
-; jumped to by: music_voices
 music_tune_2:
 		lda #$40
 		sta music_vars + $1
@@ -6496,7 +5530,6 @@ music_tune_2:
 		sta music_vars + $7b
 		rts 
 
-; jumped to by: music_voices
 music_sfx_voice:
 		clc 
 		lda music_vars + $59
@@ -6517,9 +5550,6 @@ music_sfx_voice:
 		sta voice1_frequency + $11
 		rts 
 
-; read by: music_play, music_voices, music_tune_2, music_sfx_voice, tune_init
-; written by: music_voices, music_tune_2, music_sfx_voice, sfx_start, tune_init, tune_stop
-; modified by: music_voices, music_tune_2
 music_vars:
 		.byte	$40, $00, $00, $00, $07, $0e, $00, $04, $00, $04, $00, $03, $00, $03, $00, $0c
 		.byte	$09, $05, $00, $00, $0c, $00, $0c, $0c, $08, $05, $00, $0c, $09, $04, $00, $0c
@@ -6529,7 +5559,6 @@ music_vars:
 		.byte	$0c, $0c, $20, $41, $41, $41, $00, $c9, $40, $00, $08, $02, $00, $00, $00, $00
 		.byte	$3e, $3e, $3e, $04, $04, $42, $3e, $01, $3e, $06, $06, $06, $06, $06, $0a, $00
 		.byte	$00, $80, $c9, $03, $00, $00, $00, $01, $01, $00, $00, $00, $0f, $01
-; read by: music_voices, music_tune_2
 freq_table:
 		.byte	$00, $00, $27, $01, $38, $01, $4b, $01, $5f, $01, $73, $01, $8a, $01, $a1, $01
 		.byte	$ba, $01, $d4, $01, $f0, $01, $0e, $02, $2d, $02, $4e, $02, $71, $02, $96, $02
@@ -6543,14 +5572,12 @@ freq_table:
 		.byte	$a0, $45, $b8, $49, $20, $4e, $bc, $52, $ac, $57, $e4, $5c, $70, $62, $4c, $68
 		.byte	$84, $6e, $18, $75, $10, $7c, $70, $83, $40, $8b, $70, $93, $40, $9c, $78, $a5
 		.byte	$58, $af, $c8, $b9, $e0, $c4, $98, $d0, $08, $dd, $30, $ea, $20, $f8, $2e, $fd
-; read by: tune_init
 tune_table:
 		.byte	<tune0_voice1, <tune0_voice2, <tune0_voice3, >tune0_voice1, >tune0_voice2, >tune0_voice3
 		.byte	<tune1_voice1, <tune1_voice2, <tune1_voice3, >tune1_voice1, >tune1_voice2, >tune1_voice3
 		.byte	<tune2_voice1, <tune2_voice2, <pattern_24, >tune2_voice1, >tune2_voice2, >pattern_24
 		.byte	<tune3_voice1, <tune3_voice1, <tune3_voice1, >tune3_voice1, >tune3_voice1, >tune3_voice1
 
-; read by: sfx_start
 sfx_table:
 		.addr	sfx_data, sfx_data + $8, sfx_data + $10, sfx_data + $18, sfx_data + $20, sfx_data + $28, sfx_data + $30, sfx_data + $38, sfx_data + $40, sfx_data + $48, sfx_data + $58, sfx_data + $60, sfx_data + $68, sfx_data + $70, sfx_data + $78, sfx_data + $80
 		.addr	sfx_data + $88, sfx_data + $90, sfx_data + $98, sfx_data + $a0, sfx_data + $a8, sfx_data + $b0, sfx_data + $b8, sfx_data + $c0, sfx_data + $c8, sfx_data + $d0, sfx_data + $d8, sfx_data + $e0, sfx_data + $e8
@@ -6571,15 +5598,12 @@ sfx_data:
 		.byte	$1f, $80, $41, $0b, $08, $ce, $00, $00, $1e, $80, $15, $0b, $08, $33, $00, $00
 		.byte	$50, $71, $71, $1a, $1a, $00, $ec, $00, $20, $80, $20, $88, $08, $00, $00, $00
 		.byte	$3c, $80, $20, $66, $06, $00, $00, $00, $38, $80, $20, $66, $06, $00, $00, $00
-; read by: music_voices
 pattern_lo:
 		.byte	<pattern_00, <pattern_01, <pattern_02, <pattern_03, <pattern_04, <pattern_05, <pattern_06, <pattern_07, <pattern_08, <pattern_09, <pattern_10, <pattern_11, <pattern_12, <pattern_13
 		.byte	<pattern_14, <pattern_15, <pattern_16, <pattern_17, <pattern_18, <pattern_19, <pattern_20, <pattern_21, <pattern_22, <pattern_23, <pattern_24, <pattern_25, <pattern_26
-; read by: music_voices
 pattern_hi:
 		.byte	>pattern_00, >pattern_01, >pattern_02, >pattern_03, >pattern_04, >pattern_05, >pattern_06, >pattern_07, >pattern_08, >pattern_09, >pattern_10, >pattern_11, >pattern_12, >pattern_13
 		.byte	>pattern_14, >pattern_15, >pattern_16, >pattern_17, >pattern_18, >pattern_19, >pattern_20, >pattern_21, >pattern_22, >pattern_23, >pattern_24, >pattern_25, >pattern_26
-; read by: music_voices
 pattern_data:
 		.byte	$fa, $fa, $0d, $26, $26, $f0, $f0, $f1, $f1, $f1
 pattern_00:
@@ -6712,7 +5736,6 @@ tune3_voice1:
 		.byte	$41, $cc, $05, $41, $65, $03, $41, $dd, $03, $40, $18, $01, $40, $00, $00, $00
 		.byte	$85, $00, $85
 
-; read by: music_voices
 instruments:
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00, $11, $07, $97, $06, $00, $00, $00, $80
 		.byte	$11, $09, $f7, $08, $00, $00, $00, $80, $11, $0c, $c8, $08, $00, $00, $00, $80
@@ -6722,7 +5745,6 @@ instruments:
 		.byte	$41, $01, $d9, $00, $00, $f0, $20, $46, $41, $01, $ce, $01, $00, $28, $10, $06
 		.byte	$41, $09, $08, $06, $00, $ff, $00, $0a, $41, $09, $08, $06, $00, $ff, $01, $0a
 		.byte	$41, $0a, $0a, $02, $00, $40, $00, $03
-; read by: music_voices
 music_tables:
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00
 		.fill	18, $01
@@ -6733,7 +5755,6 @@ music_tables:
 		.byte	$00, $00, $00, $00
 		.fill	28, $01
 
-; jumped to by: music_sfx
 sfx_start:
 		asl 
 		tax 
@@ -6748,16 +5769,12 @@ sfx_start:
 		sta voice3_control
 		lda #$80
 		sta music_vars + $1
-; jumped to by: sfx_start
 lF252:
 		rts 
 
-; read by: music_voices, sfx_start
-; written by: tune_init
 current_tune:
 		.byte	$00
 
-; jumped to by: music_init
 tune_init:
 		sta current_tune
 		tay 
@@ -6774,7 +5791,6 @@ tune_init:
 		adc music_vars + $1f
 		tax 
 		ldy #$00
-; jumped to by: tune_init
 lF272:
 		lda tune_table, x
 		sta music_vars + $3b, y
@@ -6784,7 +5800,6 @@ lF272:
 		bne lF272
 		ldx #$02
 		lda #$00
-; jumped to by: tune_init
 lF282:
 		sta music_vars + $23, x
 		sta music_vars + $26, x
@@ -6807,11 +5822,9 @@ lF282:
 		sta music_state
 		rts 
 
-; written by: tune_init, tune_stop
 music_state:
 		.byte	$02
 
-; jumped to by: music_stop
 tune_stop:
 		lda #$00
 		sta music_vars
@@ -6820,7 +5833,6 @@ tune_stop:
 
 
 ; NMI, reset, IRQ: set at run time
-; written by: video_init
 .virtual $fffa
 cpu_vectors:
 		.addr	?, ?, ?
