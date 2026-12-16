@@ -236,6 +236,7 @@ restart_level:
 		jsr game_init
 		jsr level_init
 		jsr next_script_record
+		jsr decode_road_row
 		jsr build_sprites
 		jsr flush_keys
 main_loop:
@@ -245,7 +246,7 @@ main_loop:
 		jsr update_hud
 		jsr fill_colour_buffer
 		jsr road_advance
-		jsr road_advance
+		jsr decode_road_row
 		jsr draw_backdrop
 		jsr build_sprites
 		jsr copy_playfield
@@ -338,8 +339,9 @@ l10DE:
 		beq l1134
 		dec segment_count
 		bmi l10EF
+; the road is unpacked once a pass by the main loop, after road_advance
 next_segment_row:
-		jmp decode_road_row
+		rts 
 
 l10EF:
 		lda #$00
