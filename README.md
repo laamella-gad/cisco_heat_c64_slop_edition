@@ -37,7 +37,11 @@ sprites and the end picture, made with `tools/gfx_png.py`.
 - **Faster screen copy**: `copy_playfield` uses its own unrolled copy instead of the general
   blitter (22k to 10k cycles per frame).
 - **Faster road fill**: the RLE run fill uses an absolute indexed store (33k to 29k cycles per frame).
+- **Faster backdrop**: the skyline above the horizon is copied by its own loop, chars and colours
+  together, instead of twice through the general blitter (18k to 11k cycles per frame).
+- **Faster HUD numbers**: score, time and speed are converted to decimal by subtracting powers of
+  ten instead of a 24 bit division per digit (HUD 10k to 3.5k cycles per frame).
 
-Measured in play, video frames per drawn frame: 15.1 originally, 8.65 now. Because the game now
-takes one step per drawn frame instead of two, the world moves about 12% slower in real time than
+Measured in play, video frames per drawn frame: 15.1 originally, 7.98 now. Because the game now
+takes one step per drawn frame instead of two, the world moves about 5% slower in real time than
 in the original, but smoother.

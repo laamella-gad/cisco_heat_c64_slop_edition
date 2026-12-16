@@ -85,8 +85,9 @@ number_hi:		.byte	?
 .endv
 
 .virtual $0044
-div_remainder:		.byte	?
-min_digits:		.byte	?
+; to_decimal: the digit being counted, and the low byte of a trial subtraction
+decimal_digit:		.byte	?
+decimal_trial_lo:		.byte	?
 print_screen_ptr:		.addr	?
 print_colour_ptr:		.addr	?
 window_row_ptr:		.addr	?
@@ -497,17 +498,76 @@ road_fill_operand = * + 1
 		bne l11B2
 		jmp l1165
 
+; the backdrop object (type $16: 32 x 8 chars, then their colours) on the 8 rows above the
+; horizon, at scroll_x; rows above the playfield are left out
+backdrop_chars = shapes + $a85
+backdrop_colours = backdrop_chars + $100
+
 draw_backdrop:
 		ldx backdrop_slot
-		beq l11DC
+		beq backdrop_done
 		stx obj_index
 		lda road_rows
 		sta obj_row, x
 		lda scroll_x
 		sta obj_x, x
-		jsr draw_object_shape
-l11DC:
+		lda #<backdrop_chars
+		sta backdrop_char_src
+		sta backdrop_colour_src
+		lda #>backdrop_chars
+		sta backdrop_char_src + $1
+		lda #>backdrop_colours
+		sta backdrop_colour_src + $1
+		lda road_rows
+		sec 
+		sbc #$08
+		sta backdrop_row
+backdrop_row_loop:
+		ldy backdrop_row
+		bmi backdrop_next_row
+		lda row_ptr_lo, y
+		clc 
+		adc scroll_x
+		sta backdrop_char_dest
+		sta backdrop_colour_dest
+		lda row_ptr_hi, y
+		adc #$00
+		sta backdrop_char_dest + $1
+		adc #>(colour_buffer - playfield_buffer)
+		sta backdrop_colour_dest + $1
+		ldx #$1f
+		clc 
+backdrop_column:
+backdrop_char_src = * + 1
+		lda $ffff, x
+		adc #$24		; char codes $c1-$cb: never carries
+backdrop_char_dest = * + 1
+		sta $ffff, x
+backdrop_colour_src = * + 1
+		lda $ffff, x
+backdrop_colour_dest = * + 1
+		sta $ffff, x
+		dex 
+		bpl backdrop_column
+backdrop_next_row:
+		lda backdrop_char_src
+		clc 
+		adc #$20
+		sta backdrop_char_src
+		sta backdrop_colour_src
+		bcc backdrop_same_page
+		inc backdrop_char_src + $1
+		inc backdrop_colour_src + $1
+backdrop_same_page:
+		inc backdrop_row
+		lda backdrop_row
+		cmp road_rows
+		bne backdrop_row_loop
+backdrop_done:
 		rts 
+
+backdrop_row:
+		.byte	$00
 
 ; the 32 visible columns of the 19 playfield rows, from scroll_x on, to rows 6-24 of a screen
 copy_playfield_rows .macro screen
@@ -3445,76 +3505,76 @@ blit_dest_operand_hi = * + 2
 		bne l29D3
 		rts 
 
+; A:X:Y (hi, mid, lo) to decimal_digits as PETSCII digits without leading zeros,
+; null-terminated; returns the length in Y. Counts how often each power of ten can be subtracted.
 to_decimal:
 		sty number_lo
 		stx number_mid
 		sta number_hi
-		lda #$00
-		sta digit_count
-		lda #$ff
-		pha 
-l2A16:
-		jsr divide_by_10
-		pha 
-		inc digit_count
-		lda number_mid
-		ora number_lo
-		ora number_hi
-		bne l2A16
+		ldy #$00
+		sty digit_count
+		ldx #len(POW10) - 1
 		tay 
-		lda min_digits
-		beq l2A38
+		bne decimal_power
+		ldx #3			; below 65536: start at 10000
+		lda number_mid
+		bne decimal_power
+		ldx #1			; below 256: start at 100
+decimal_power:
+		lda #"0"
+		sta decimal_digit
 		sec 
-		sbc digit_count
-		bcc l2A38
-		tax 
-		lda #$30
-l2A31:
+decimal_try:
+		lda number_lo
+		sbc pow10_lo, x
+		sta decimal_trial_lo
+		lda number_mid
+		sbc pow10_mid, x
+		tay 
+		lda number_hi
+		sbc pow10_hi, x
+		bcc decimal_put
+		sta number_hi
+		sty number_mid
+		lda decimal_trial_lo
+		sta number_lo
+		inc decimal_digit
+		bcs decimal_try
+
+decimal_put:
+		lda decimal_digit
+		ldy digit_count
+		bne decimal_store
+		cmp #"0"
+		beq decimal_next	; leading zero
+decimal_store:
+		sta decimal_digits, y
+		inc digit_count
+decimal_next:
+		dex 
+		bpl decimal_power
+		ldy digit_count
+		lda number_lo
+		ora #"0"
 		sta decimal_digits, y
 		iny 
-		dex 
-		bne l2A31
-l2A38:
-		pla 
-		bpl l2A41
 		lda #$00
 		sta decimal_digits, y
 		rts 
 
-l2A41:
-		clc 
-		adc #$30
-		sta decimal_digits, y
-		iny 
-		bne l2A38
+POW10 = [10, 100, 1000, 10000, 100000, 1000000, 10000000]
+pow10_lo:
+		.byte	<(POW10)
+pow10_mid:
+		.byte	>(POW10)
+pow10_hi:
+		.byte	`(POW10)
+
 print_number:
 		jsr to_decimal
 		ldx #<decimal_digits
 		ldy #>decimal_digits
 		jmp print_string
-
-divide_by_10:
-		lda #$0a
-		sta div_remainder
-		lda #$00
-		ldx #$18
-l2A5C:
-		rol number_lo
-		rol number_mid
-		rol number_hi
-		rol 
-		sec 
-		sbc div_remainder
-		bcs l2A6B
-		adc div_remainder
-		clc 
-l2A6B:
-		dex 
-		bne l2A5C
-		rol number_lo
-		rol number_mid
-		rol number_hi
-		rts 
 
 multiply_16x8:
 		lda #$00
@@ -3562,8 +3622,6 @@ update_score:
 		ldx #<score_cursor
 		ldy #>score_cursor
 		jsr print_string
-		lda #$00
-		sta min_digits
 		lda speed
 		beq l2AD5
 		lda #$0a
@@ -3586,7 +3644,6 @@ score_cursor:
 
 show_speed:
 		lda #$00
-		sta min_digits
 		tax 
 		ldy speed
 		jsr to_decimal
@@ -3650,7 +3707,6 @@ l2B44:
 		sta minutes
 l2B71:
 		lda #$00
-		sta min_digits
 		ldx time_hi
 		ldy time_lo
 		jsr to_decimal
@@ -4999,6 +5055,7 @@ cia2_direction_a = $dd02
 
 ; 64 wide, 19 rows
 colour_buffer:
+		.cerror	((colour_buffer - playfield_buffer) & $ff) != 0, "draw_backdrop needs the same low byte as playfield_buffer"
 		.fill	1280, $00
 
 ; ---------------------------------------------------------------- music
