@@ -474,20 +474,27 @@ l119D:
 		lda road_data_ptr + $1
 		adc #$00
 		sta road_data_ptr + $1
-		ldy #$00
-		pla 
-l11B2:
-		sta (row_dest_ptr), y
-		iny 
-		dex 
-		bne l11B2
-		tya 
+		lda row_dest_ptr
+		sec 
+		sbc #$01
+		sta road_fill_operand
+		lda row_dest_ptr + $1
+		sbc #$00
+		sta road_fill_operand + $1
+		txa 
 		clc 
 		adc row_dest_ptr
 		sta row_dest_ptr
-		lda row_dest_ptr + $1
-		adc #$00
-		sta row_dest_ptr + $1
+		bcc l11B0
+		inc row_dest_ptr + $1
+l11B0:
+		pla 
+; fills the run backwards from its last byte; a run length of 0 is not in the road data
+l11B2:
+road_fill_operand = * + 1
+		sta $ffff, x	; operand set to row_dest_ptr - 1 above
+		dex 
+		bne l11B2
 		jmp l1165
 
 draw_backdrop:
@@ -502,38 +509,32 @@ draw_backdrop:
 l11DC:
 		rts 
 
+; the 32 visible columns of the 19 playfield rows, from scroll_x on, to rows 6-24 of a screen
+copy_playfield_rows .macro screen
+-
+.for copy_row in range($13)
+		lda playfield_buffer + copy_row * $40, x
+		sta \screen + $f4 + copy_row * $28, y
+.endfor
+		inx 
+		iny 
+		cpy #$20
+		bne -
+.endmacro
+
 ; back buffer screen, then flip screen_buffer
 copy_playfield:
-		lda #<playfield_buffer
-		clc 
-		adc scroll_x
-		sta blit_src
-		lda #>playfield_buffer
-		adc #$00
-		sta blit_src + $1
+		ldx scroll_x
+		ldy #$00
 		lda screen_buffer
 		pha 
-		bmi l11FA
-		lda #<(screen_1 + $f4)
-		sta blit_dest
-		lda #>(screen_1 + $f4)
-		sta blit_dest + $1
-		bne l1202
-l11FA:
-		lda #<(screen_0 + $f4)
-		sta blit_dest
-		lda #>(screen_0 + $f4)
-		sta blit_dest + $1
-l1202:
-		lda #$20
-		sta blit_width
-		lda #$13
-		sta blit_rows
-		lda #$40
-		sta blit_src_step
-		lda #$28
-		sta blit_dest_step
-		jsr blit_rect
+		bmi copy_to_screen_0
+		#copy_playfield_rows screen_1
+		beq copy_playfield_done
+
+copy_to_screen_0:
+		#copy_playfield_rows screen_0
+copy_playfield_done:
 		pla 
 		eor #$ff
 		sta screen_buffer
