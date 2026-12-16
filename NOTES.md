@@ -92,9 +92,9 @@ Sprite blocks are 50 bytes (mc1, mc2, 8 colours, 8 pointers, 8 x lo/hi pairs, 8 
 `load_sprite_block` writes one to the VIC.
 
 ### Main loop ($1017)
-`read_keys`, `update_hud`, `fill_colour_buffer`, `road_advance` ×2, `draw_backdrop`, `build_sprites`,
-`copy_playfield`, `copy_colours`, `run_object_handlers` ×2, `message_tick`, `check_level_end`,
-`bonus_message`, `out_of_time`.
+`read_keys`, `update_hud`, `fill_colour_buffer`, `road_advance`, `decode_road_row`, `draw_backdrop`,
+`build_sprites`, `copy_playfield`, `copy_colours`, `run_object_handlers`, `message_tick`,
+`check_level_end`, `bonus_message`, `out_of_time`.
 
 **Timing**: the only sync is in `copy_colours`, which busy-waits for raster `$b0` before copying
 `colour_buffer` to colour RAM, so a pass always takes a whole number of frames. A pass is far
@@ -102,40 +102,41 @@ more than one frame (PAL frame = 19656 cycles, ~17k left after badlines and IRQs
 
 Measured in VICE with an instrumented build: CIA2 timer B counting timer A underflows (256-cycle
 ticks) around each `jsr` of the main loop, summed over the first 48 passes after `restart_level`.
-The key wait was skipped and the joystick held up in top gear (speed reached 30 of `$aa`, no
-steering). The times are wall clock, so they include the raster IRQ's share. Cycles per pass:
+The key wait was skipped and the joystick held up in top gear (no steering). The times are wall
+clock, so they include the raster IRQ's share. Cycles per pass, original and now:
 
-| step | cycles |
-|---|---|
-| `read_keys` | 85 |
-| `update_hud` | 13509 |
-| `fill_colour_buffer` | 5440 |
-| `road_advance` (1st) | 37936 |
-| `road_advance` (2nd) | 32992 |
-| `draw_backdrop` | 18032 |
-| `build_sprites` | 86896 |
-| `copy_playfield` | 22107 |
-| `copy_colours` (incl. raster wait) | 19792 |
-| `run_object_handlers` (1st) | 50480 |
-| `run_object_handlers` (2nd) | 5216 |
-| `message_tick` | 1733 |
-| `check_level_end`, `bonus_message`, `out_of_time` | 181 |
+| step | original | now |
+|---|---|---|
+| `read_keys` | 85 | 96 |
+| `update_hud` | 13509 | 3493 |
+| `fill_colour_buffer` | 5440 | 6000 |
+| `road_advance` | 37936 + 32992 (twice) | 3232 |
+| `decode_road_row` | (inside `road_advance`) | 27973 |
+| `draw_backdrop` | 18032 | 11275 |
+| `build_sprites` | 86896 | 23371 |
+| `copy_playfield` | 22107 | 9477 |
+| `copy_colours` (incl. raster wait) | 19792 | 19445 |
+| `run_object_handlers` | 50480 + 5216 (twice) | 49349 |
+| `message_tick` | 1733 | 1285 |
+| `check_level_end`, `bonus_message`, `out_of_time` | 181 | 176 |
+| **total** | ~294k | ~155k |
 
-About 294k cycles a pass. The IRQ frame counter agrees: 724 frames in 48 passes, ~15 frames a pass,
-or ~3.3 fps at 50 Hz. The first `run_object_handlers` probably includes the start lights
-(`light_sequence` waits for frames), so its share in normal driving is lower.
-Why:
-- `build_sprites` sorts objects by distance by brute force: for each distance from `sprite_limit`
-  (`$37`) down to 0 it walks all `$23` slots, 56 × 35 = 1960 slot checks a pass, whatever the
-  number of live objects. Distances `$37`-`$2d` can't match at all (it skips `>= $2d`).
-- `decode_road_row` expands the whole 19-row RLE road into `playfield_buffer` each time the road
-  steps, and `road_advance` runs twice per pass.
-- The playfield is redrawn in software every pass: `copy_playfield` (32×19 chars, with an `adc`
-  per char), `fill_colour_buffer` + `copy_colours` (colours), `draw_backdrop` (skyline blitted
-  as chars and colours).
-- The raster wait in `copy_colours` rounds each pass up to the next frame.
-The game steps the road and the object handlers twice per pass to keep the speed, so it looks
-choppy rather than slow.
+Frames per pass from the IRQ frame counter: originally 724 in 48 passes (15.1, ~3.3 fps at 50 Hz),
+now 383 (7.98, ~6.3 fps). The original stepped the road and the objects twice per pass, so the
+world now moves about 5% slower in real time, one step per drawn frame. `run_object_handlers`
+includes the start lights (`light_sequence` waits for frames), so its share in normal driving is
+lower.
+
+What the original spent its time on, and what changed:
+- `build_sprites` sorted objects by distance by brute force: for each distance from `sprite_limit`
+  (`$37`) down to 0 it walked all `$23` slots, 1960 slot checks a pass. Now a bucket sort.
+- The whole 19-row RLE road was expanded into `playfield_buffer` on each of the two road steps a
+  pass; now it is expanded once a pass, after the single `road_advance`. The curve pull
+  (`skid_tick`) reads `curve_char`, saved before cars and scenery are drawn over the buffer.
+- The playfield is redrawn in software every pass: `copy_playfield` (now an unrolled copy),
+  `fill_colour_buffer` + `copy_colours` (colours), `draw_backdrop` (now its own loop).
+- `update_hud` converted numbers with a 24-bit division per digit; now powers of ten are subtracted.
+- The raster wait in `copy_colours` still rounds each pass up to the next frame.
 
 ### Road
 The level script (`$9000` table, per level) is a list of 6-byte records read by
