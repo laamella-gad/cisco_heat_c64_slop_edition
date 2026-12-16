@@ -1,0 +1,30 @@
+# Cisco Heat C64 Slop Edition
+
+A reworked version of the Commodore 64 conversion of Cisco Heat (Jaleco, 1991), built from a
+full disassembly of a cracked tape release. The source is restored to symbolic, relocatable 64tass
+assembly, so it can be changed and rebuilt freely. The original redrew the screen about 3 times per second;
+this edition does it about 6 times per second.
+
+Build with `make` (needs 64tass), start in VICE with `make run`. `NOTES.md` has the technical
+notes: memory map, engine, timing and the bugs found.
+
+## Improvements
+
+- **Clean build**: the crack's trainer, intro files and unused developer leftovers are removed; the
+  level skip is kept.
+- **Readable source**: no literal addresses left, generated cross-reference comments removed.
+- **Sprite sorting**: `build_sprites` sorted objects by distance with a repeated full scan; a
+  bucket sort by distance cuts it from about 87k to 21k cycles per frame.
+- **Road unpacked once per frame**: the main loop unpacked the whole RLE road twice per frame and
+  threw the first one away.
+- **One game step per drawn frame**: the road and the objects were stepped twice for every frame
+  drawn, so half of all movement and collision checks happened at positions never shown on screen.
+  Now every step is drawn, and collisions only happen where you can see them.
+- **Curves fixed**: the curve pull now reads the road before cars and scenery are drawn over it.
+- **Faster screen copy**: `copy_playfield` uses its own unrolled copy instead of the general
+  blitter (22k to 10k cycles per frame).
+- **Faster road fill**: the RLE run fill uses an absolute indexed store (33k to 29k cycles per frame).
+
+Measured in play, video frames per drawn frame: 15.1 originally, 8.65 now. Because the game now
+takes one step per drawn frame instead of two, the world moves about 12% slower in real time than
+in the original, but smoother.
