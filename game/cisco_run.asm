@@ -451,7 +451,15 @@ road_scan_ptr_hi = * + 2
 		bne l117F
 l119A:
 		sty road_rows
+		lda curve_char_pos
+		sta curve_char
 		rts 
+
+; the road under the player's line, before anything is drawn over it: skid_tick pulls the car
+; right on $19 and left on any other code below $1a
+curve_char_pos = playfield_buffer + 8 * $40 + $20
+curve_char:
+		.byte	$20
 
 l119D:
 		pha 
@@ -3115,10 +3123,7 @@ skid_tick:
 		lda #$01
 		sta skid_delay
 		ldx player_slot
-		lda #$08
-		jsr object_row_ptr
-		ldy #$20
-		lda (row_dest_ptr), y
+		lda curve_char
 		cmp #$1a
 		bcs l2725
 		cmp #$19
