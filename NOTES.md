@@ -1,26 +1,15 @@
-# Cisco Heat (C64) — disassembly notes
+# Cisco Heat (C64) — technical notes
 
-Source: `CISCOHEA_01494_01/` T64, a cracked release. The game is in `game/`:
-`cisco.flo` describes `cisco_run.bin` (the 64K after the crack's depackers ran, made with flower).
-`~/IdeaProjects/deflower/bin/deflower --verify cisco.flo` in `game/` gives
-**0 differ, 0 gaps**; output in `game/cisco_out/` (`cisco_run.asm`, `.map`, `.vs`, exported graphics).
-Every routine, table and variable has a name. The only labels left automatic are branch
-targets inside routines (`lXXXX`).
-
-Two warnings are expected:
-- `$1d4c: jmp $c900 goes into data`: dead reset handler from the original loader (see Bugs).
-- `$3512: jmp $0200 goes into memory the image doesn't load`: the crack's copier, which runs at `$0200`.
-
-`game/c64_io_names.flo` replaces the built-in `c64_io.flo` (single-address names only) so that the
-RAM under the I/O area, which holds the end picture, can be declared as data (Deflower issue 0197).
-Deflower issue 0198 was filed for a label at an export's start breaking reassembly.
+Source: `CISCOHEA_01494_01/` T64, a cracked release. The sources here started as a full Deflower
+disassembly (0 differ, 0 gaps, every routine, table and variable named) of the 64K after the
+crack's depackers ran, made with flower. The Deflower `.flo` files and the load stage
+disassemblies are no longer kept; the sources are now edited by hand.
 
 ## This directory
 
 - `game/cisco_run.asm`: the game ($0800-$ffff, entry `start` $1000), with its exported graphics and data.
 - `pic/`: the loading picture: `pic_packed.asm` (file as loaded), `pic_depack.asm` (its depacker),
   `pic_viewer.asm` (depacked viewer and Koala picture).
-- `bin/`: the tape files and the memory images the sources come from (made with flower).
 - `game/level_data.asm`: the level scripts, road segments and RLE road rows, as source with
   symbolic pointers (it was the binary `$9000-$b0ff`).
 - `make` builds `cisco_heat.prg` and `pic_viewer.prg` with 64tass; `make run` starts the game in VICE (`sys 4096`).
@@ -38,10 +27,6 @@ the hardware or the code needs them:
 - `$fffa`: the CPU vectors, now virtual (set by `video_init`), so the PRG ends with the music.
 The memory map below gives the original's addresses.
 
-The Deflower `.flo` files (`cisco.flo`, `pic_viewer.flo`, ...) are in the parent workspace
-(`../game`, `../pic`). They describe the original bytes and no longer match these sources, which are
-now edited by hand.
-
 ## Files on the tape image
 
 | file | what |
@@ -50,13 +35,13 @@ now edited by hand.
 | `1_CISCO_HEAT_PIC` | separate packed loading picture (`SYS 2059`), not part of the game; disassembled in `pic/` |
 | `2_CISCO_HEAT_NOTE` | BASIC note from the cracker: black screen, "press ← to skip the levels" (not kept) |
 
-## Load stages (`stages/`)
+## Load stages
 
-1. **Depacker 1** (`depack1.flo`): moves itself to `$00fa`, unpacks, `jmp $2800`.
+1. **Depacker 1**: moves itself to `$00fa`, unpacks, `jmp $2800`.
 2. **Crack intro** at `$2800` .
-3. **Mover** at `$0200` (`mover.flo`): copies `$3000-$ffff` down to `$0801`, `jmp $080d`.
-4. **RLE depacker** (`s3.flo`): runs at `$0100`, escape byte `$b7`, ends with `jmp $3700`.
-   The result is `stage3.bin` = `game/cisco_run.bin`.
+3. **Mover** at `$0200`: copies `$3000-$ffff` down to `$0801`, `jmp $080d`.
+4. **RLE depacker**: runs at `$0100`, escape byte `$b7`, ends with `jmp $3700`.
+   The result is the 64K image the game sources were disassembled from.
 5. **Trainer** at `$3700` (crack): three Y/N questions printed from `trainer_text` ($3600):
    - see end sequence → `jmp end_sequence` ($2281)
    - unlimited time → `$2b2b ← $ea` (nop in `time_tick`)
@@ -68,14 +53,14 @@ Crack additions inside the game (left out of a rewrite):
   end picture from `$b100-$dfff` to `$8000-$aeff`. Stands in for the original's tape load of the
   end picture; `end_sequence` calls it. The original's loader parameters at `$2373-$23b4` are zeroed.
 - `$3532 crack_level_skip`: called from the keyboard scan; `←` (`$dc01=$fd`) jumps to `level_complete`.
-- `$3600-$3642` trainer text, `$3700-$374e` trainer: removed from `game/cisco_run.asm`;
-  `bin/cisco_run.bin` still has them.
+- `$3600-$3642` trainer text, `$3700-$374e` trainer: removed from `game/cisco_run.asm`
+  (still in the original tape file and in git history).
 
 ## Memory map (game)
 
 | range | contents |
 |---|---|
-| `$0002-$00ab` | zero page variables (named in `cisco.flo`) |
+| `$0002-$00ab` | zero page variables |
 | `$0800-$0cc0` | `playfield_buffer`: 19 rows × 64 chars of decoded road |
 | `$0cc0-$0ce4` | unused (developer leftover text, zeroed) |
 | `$0d02-$0df2` / `$0df2-$0ee2` | HUD screen / colour templates (6 rows × 40), status line at `$0dd3`/`$0ec3` |
@@ -227,8 +212,8 @@ Tunes: 6-byte records in `tune_table`; 3 voices, or 2 voices + sound effects on 
 ## Bugs and quirks
 
 - **`find_free_object` ($16d9)**: when no slot is free it loops forever flashing the border (`$16e8`).
-- The original had unused developer code and data, removed from `game/cisco_run.asm` (`bin/cisco_run.bin`
-  still has them): a border flash loop ($18dc), a reset handler jumping to the old loader at `$c900`
+- The original had unused developer code and data, removed from `game/cisco_run.asm` (still in the
+  original and in git history): a border flash loop ($18dc), a reset handler jumping to the old loader at `$c900`
   ($1d1e), a hex dump of debug counters with its table ($28d5-$2951, $295c-$2966), `screen_on`
   ($2a95), an unreachable `jmp` ($e913), developer text ($0cc0), and $f2be-$fff9.
   `obj_barrier` still increments `debug_barrier_count`, which nothing reads.
@@ -239,18 +224,17 @@ Tunes: 6-byte records in `tune_table`; 3 voices, or 2 voices + sound effects on 
 
 ## Loading picture (`pic/`)
 
-`1_CISCO_HEAT_PIC` is a separate program, run before the game. Three `.flo` files describe it; each one
-verifies with **0 differ, 0 gaps**, and its map lists no unnamed routine or data:
-- `pic_packed.flo`: the file as loaded. A `SYS 2059` line, `depack_start` ($080b) copies the depacker
+`1_CISCO_HEAT_PIC` is a separate program, run before the game. Its three parts, as disassembled:
+- `pic_packed`: the file as loaded. A `SYS 2059` line, `depack_start` ($080b) copies the depacker
   to `$00fa-$01f9` and `$0334-$03db`, `jmp $03ae`.
-- `pic_depack.flo`: the depacker. `depack_entry` ($03ae) moves the packed data up a page at a time,
+- `pic_depack`: the depacker. `depack_entry` ($03ae) moves the packed data up a page at a time,
   then `depack_main` ($0100) unpacks backwards: a bit stream (`get_bit`/`get_bits`, refilled from
   `src_ptr`) of literal runs and back references (`copy_match`/`copy_bytes`). Every byte it writes
   is also stored at `$0400+y`, so the screen flickers while it unpacks. At the end of the data it sets `$01=$37`, does `cli` and runs `jmp $0813`.
   Quirks: `refill_bits` changes its own `jmp` target, and `get_bit` jumps into the operand of a
   `bit` (a hidden `ldy #$78`). `$01f0` is an unused copy of `get_bits`, which would run on into the
-  stack. Flower ran it to `pic/pic_run.bin`.
-- `pic_viewer.flo`: the viewer at `$1000` (credit text "coded by Stealth/TSM"). It returns into
+  stack.
+- `pic_viewer`: the viewer at `$1000` (credit text "coded by Stealth/TSM"). It returns into
   `viewer_main` through a pushed address and copies the Koala picture's screen (`$3f40`) to `$0400`
   and its colours (`$4328`) to colour RAM. The bitmap stays at `$2000` (VIC bank 0, `$d018=$19`). A
   raster IRQ from line `$32` writes one `$d011` value per line from `d011_table` (200 lines). The
