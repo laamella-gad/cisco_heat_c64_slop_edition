@@ -22,8 +22,7 @@ Deflower issue 0198 was filed for a label at an export's start breaking reassemb
   `pic_viewer.asm` (depacked viewer and Koala picture).
 - `crack/`: the crack's first depacker, intro and mover (traced code only).
 - `bin/`: the tape files and the memory images the sources come from (made with flower).
-- `make` assembles each source with 64tass and checks every byte against `bin/`; `make prg` builds
-  runnable `build/cisco_heat.prg` (`sys 4096`) and `build/pic_viewer.prg`.
+- `make` builds `cisco_heat.prg` and `pic_viewer.prg` with 64tass; `make run` starts the game in VICE (`sys 4096`).
 
 ## Files on the tape image
 
