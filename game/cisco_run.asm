@@ -59,7 +59,7 @@ blit_rows:		.byte	?
 obj_index:		.byte	?
 ; target of jmp_vector
 jump_vector:		.addr	?
-sprites_left:		.byte	?
+draw_distance:		.byte	?
 temp:		.byte	?
 temp_hi:		.byte	?
 .endv
@@ -669,33 +669,68 @@ l1332:
 		bpl l1332
 		rts 
 
+; Draws the objects far to near: by distance from sprite_limit down to 0, and within one
+; distance by slot from $23 down to 1, as the original's scan of every slot for every distance
+; did. One pass over the slots puts each drawable object in a linked list per distance; adding
+; the slots in rising order leaves each list highest slot first.
+DRAW_DISTANCES = $2d		; objects at this distance or further are not drawn
+
 build_sprites:
 		jsr clear_back_sprites
-		lda sprite_limit
-		sta sprites_left
-l1347:
-		ldx #$23
-l1349:
-		stx obj_index
+		lda #$00
+		ldx #DRAW_DISTANCES - 1
+clear_distance_heads:
+		sta distance_head, x
+		dex 
+		bpl clear_distance_heads
+		ldx #$01
+bucket_slot:
 		lda obj_type, x
-		beq l1365
+		beq next_bucket_slot
 		lda obj_flags, x
 		and #$04
-		bne l1365
-		lda obj_distance, x
-		cmp sprites_left
-		bne l1365
-		cmp #$2d
-		bcs l1365
+		bne next_bucket_slot
+		ldy obj_distance, x
+		cpy #DRAW_DISTANCES
+		bcs next_bucket_slot
+		cpy sprite_limit
+		beq add_to_bucket
+		bcs next_bucket_slot
+add_to_bucket:
+		lda distance_head, y
+		sta slot_next, x
+		txa 
+		sta distance_head, y
+next_bucket_slot:
+		inx 
+		cpx #$24
+		bne bucket_slot
+		ldy #DRAW_DISTANCES - 1
+draw_distance_list:
+		ldx distance_head, y
+		beq next_draw_distance
+		sty draw_distance
+draw_list_slot:
+		stx obj_index
 		jsr draw_object
-l1365:
-		dex 
-		bne l1349
-		dec sprites_left
-		bpl l1347
+		ldx obj_index
+		lda slot_next, x
+		tax 
+		bne draw_list_slot
+		ldy draw_distance
+next_draw_distance:
+		dey 
+		bpl draw_distance_list
 		inc back_sprites_ready
 l136E:
 		rts 
+
+; first slot at each distance, 0 for none
+distance_head:
+		.fill	DRAW_DISTANCES, $00
+; next slot at the same distance, 0 for none
+slot_next:
+		.fill	$24, $00
 
 draw_object:
 		lda obj_type, x
