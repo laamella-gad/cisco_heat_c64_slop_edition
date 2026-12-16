@@ -20,7 +20,6 @@ Deflower issue 0198 was filed for a label at an export's start breaking reassemb
 - `game/cisco_run.asm`: the game ($0800-$ffff, entry `start` $1000), with its exported graphics and data.
 - `pic/`: the loading picture: `pic_packed.asm` (file as loaded), `pic_depack.asm` (its depacker),
   `pic_viewer.asm` (depacked viewer and Koala picture).
-- `crack/`: the crack's first depacker, intro and mover (traced code only).
 - `bin/`: the tape files and the memory images the sources come from (made with flower).
 - `make` builds `cisco_heat.prg` and `pic_viewer.prg` with 64tass; `make run` starts the game in VICE (`sys 4096`).
 
@@ -30,12 +29,12 @@ Deflower issue 0198 was filed for a label at an export's start breaking reassemb
 |---|---|
 | `0_CISCO_HEAT` | the game, packed, with the crack intro and trainer |
 | `1_CISCO_HEAT_PIC` | separate packed loading picture (`SYS 2059`), not part of the game; disassembled in `pic/` |
-| `2_CISCO_HEAT_NOTE` | BASIC note from the cracker: black screen, "press ← to skip the levels" |
+| `2_CISCO_HEAT_NOTE` | BASIC note from the cracker: black screen, "press ← to skip the levels" (not kept) |
 
 ## Load stages (`stages/`)
 
 1. **Depacker 1** (`depack1.flo`): moves itself to `$00fa`, unpacks, `jmp $2800`.
-2. **Crack intro** at `$2800` (`intro.flo`, `stage1.bin`).
+2. **Crack intro** at `$2800` .
 3. **Mover** at `$0200` (`mover.flo`): copies `$3000-$ffff` down to `$0801`, `jmp $080d`.
 4. **RLE depacker** (`s3.flo`): runs at `$0100`, escape byte `$b7`, ends with `jmp $3700`.
    The result is `stage3.bin` = `game/cisco_run.bin`.
@@ -50,7 +49,8 @@ Crack additions inside the game (left out of a rewrite):
   end picture from `$b100-$dfff` to `$8000-$aeff`. Stands in for the original's tape load of the
   end picture; `end_sequence` calls it. The original's loader parameters at `$2373-$23b4` are zeroed.
 - `$3532 crack_level_skip`: called from the keyboard scan; `←` (`$dc01=$fd`) jumps to `level_complete`.
-- `$3600-$3642` trainer text, `$3700-$374e` trainer.
+- `$3600-$3642` trainer text, `$3700-$374e` trainer: removed from `game/cisco_run.asm` (zero filled,
+  `$353d-$37ff`); `bin/cisco_run.bin` still has them.
 
 ## Memory map (game)
 
@@ -58,14 +58,14 @@ Crack additions inside the game (left out of a rewrite):
 |---|---|
 | `$0002-$00ab` | zero page variables (named in `cisco.flo`) |
 | `$0800-$0cc0` | `playfield_buffer`: 19 rows × 64 chars of decoded road |
-| `$0cc0-$0ce4` | leftover text from the developer's tools |
+| `$0cc0-$0ce4` | unused (developer leftover text, zeroed) |
 | `$0d02-$0df2` / `$0df2-$0ee2` | HUD screen / colour templates (6 rows × 40), status line at `$0dd3`/`$0ec3` |
 | `$1000-$3036` | game code and its tables |
 | `$3036-$30b1` | object shapes for ramp/checkpoint/bonus marker, screen row tables |
 | `$30b1-$3359` | object slots: 17 arrays of 40 (`obj_type`, `obj_x`, `obj_row`, `obj_distance`, ...) |
 | `$335b-$3471` | message texts (place names, credits, CHECK POINT, bonuses) |
 | `$3472-$3496` | game variables (level, credits, score, time, position, speed, ...) |
-| `$3500-$3800` | crack: end picture copier, level skip, trainer |
+| `$3500-$3800` | crack: end picture copier, level skip (trainer removed) |
 | `$3800-$39ff` | print driver with control codes |
 | `$39ff-$3c3d` | keyboard/joystick driver and its tables |
 | `$3d00-$3d78` | `level_shape` (copied from `$8a58` level 1, `$89f4` levels 2-5) |
@@ -79,8 +79,7 @@ Crack additions inside the game (left out of a rewrite):
 | `$b100-$dfff` | crack: end picture (bitmap, screen, colours) stored under the I/O |
 | `$e000-$e4ff` | `colour_buffer`: 64 × 19 colours, copied to colour RAM |
 | `$e500-$f2bd` | music and sound effects player + data |
-| `$f2be-$f7ff` | unreferenced |
-| `$f800-$fff9` | leftover copy of `$5800-$5ff9` |
+| `$f2be-$fff9` | unused (unreferenced bytes and a stale copy of `$5800-$5ff9`, zeroed) |
 | `$fffa-$ffff` | NMI/IRQ vectors, set at run time (NMI `$1d1d` = `rti`, IRQ `$1d4f`) |
 
 The game runs with `$01=$35`. The end sequence switches to `$01=$37` and the KERNAL IRQ.
@@ -197,15 +196,15 @@ Tunes: 6-byte records in `tune_table`; 3 voices, or 2 voices + sound effects on 
 ## Bugs and quirks
 
 - **`find_free_object` ($16d9)**: when no slot is free it loops forever flashing the border (`$16e8`).
-- `dead_flash_loop` ($18dc), `dead_reset` ($1d1e, `jmp $c900`), `dead_debug_dump` ($28d5,
-  hex dump of debug counters such as `debug_barrier_count`), `screen_on` ($2a95),
-  `dead_jmp` ($e913): unused code left in.
+- The original had unused developer code and data, zeroed in `game/cisco_run.asm` (`bin/cisco_run.bin`
+  still has them): a border flash loop ($18dc), a reset handler jumping to the old loader at `$c900`
+  ($1d1e), a hex dump of debug counters with its table ($28d5-$2951, $295c-$2966), `screen_on`
+  ($2a95), an unreachable `jmp` ($e913), developer text ($0cc0), and $f2be-$fff9.
+  `obj_barrier` still increments `debug_barrier_count`, which nothing reads.
 - `$e8d6 bit $11a9`: a BIT skip hiding `lda #$11`, not a reference.
 - `band_raster_line` adds `#$32` after three `asl` without `clc`: the carry from the last shift
   can push a band one raster line down.
-- The leftover `$f800` copy of the sprites and the text at `$0cc0` are build leftovers.
 - `copy_colours` spins on the raster: CPU time is wasted waiting each frame.
-- Trainer `trainer_next_line` adds `#$14` without `clc` (crack code).
 
 ## Loading picture (`pic/`)
 

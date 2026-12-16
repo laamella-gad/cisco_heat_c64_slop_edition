@@ -2,12 +2,10 @@
 ; jumped to by: irq_chain_2
 kernal_irq = $ea31
 
-; called by: trainer_ask_yn
-getin = $ffe4
 
 .virtual $0001
 ; ---------------------------------------------------------------- zero page (rest)
-; written by: clear_variables, video_init, dead_reset, end_sequence, show_end_picture
+; written by: clear_variables, video_init, end_sequence, show_end_picture
 cpu_port:		.byte	?
 ; current level script record
 ; read by: next_script_record
@@ -139,9 +137,7 @@ obj_frame_ptr:		.addr	?
 .endv
 
 .virtual $003c
-; read by: dead_debug_print
-; written by: dead_debug_print
-debug_ptr:		.addr	?
+unused_003c:		.addr	?
 ; written by: fill_memory, copy_memory
 ; modified by: fill_memory, copy_memory
 fill_pages:		.byte	?
@@ -168,7 +164,7 @@ number_hi:		.byte	?
 ; written by: divide_by_10
 div_remainder:		.byte	?
 ; read by: to_decimal
-; written by: update_score, show_speed, time_count_patch
+; written by: update_score, show_speed, time_count
 min_digits:		.byte	?
 ; read by: ctl_clear_window, put_char
 ; written by: ctl_newline
@@ -327,10 +323,8 @@ playfield_buffer:
 		.fill	44, $20
 		.byte	$0e, $0d, $21, $21, $21, $21, $21, $21, $21, $21
 
-; unused, left over from the development tools
-leftover_text:
-		.text	"ANELWINDROADMAPKEYPRINTTRAMTOLLM"
-		.text	"USIC"
+unused_0cc0:
+		.fill	$24, $00
 
 unused_0ce4:
 		.fill	28, $00
@@ -371,11 +365,10 @@ unused_0ee2:
 		.byte	$00
 
 ; ---------------------------------------------------------------- main
-; entry from the trainer
-; jumped to by: game_over, trainer
+; jumped to by: game_over
 start:
 		jsr new_game
-; jumped to by: wait_any_key_to_start, level_complete, use_credit_patch
+; jumped to by: wait_any_key_to_start, level_complete, use_credit
 restart_level:
 		sei 
 		ldx #$ff
@@ -1809,10 +1802,8 @@ handler_index:
 jmp_vector:
 		jmp (jump_vector)
 
-; unused: border flash forever
-dead_flash_loop:
-		inc border_color
-		jmp dead_flash_loop
+unused_18dc:
+		.fill	$6, $00
 
 ; called by: restart_level
 game_init:
@@ -2284,13 +2275,13 @@ l1C27:
 		rts 
 
 ; sprite blocks: mc1, mc2, colours[8], pointers[8], x lo/hi[16], y[8], expand[8]
-; written by: show_speed, time_count_patch
+; written by: show_speed, time_count
 hud_sprites:
 		.byte	$01, $02, $07, $07, $07, $05, $03, $03, $03, $07, $88, $84, $89, $87, $80, $8b
 		.byte	$8b, $8a, $21, $00, $39, $00, $51, $00, $ac, $00, $f6, $00, $0e, $01, $26, $01
 		.byte	$43, $00, $3d, $3d, $3d, $3d, $3d, $3d, $3d, $3d, $00, $00, $00, $00, $00, $00
 		.byte	$00, $00
-; written by: time_count_patch
+; written by: time_count
 hud_time_ptrs = $1c42
 ; written by: show_position
 hud_position_ptr = $1c45
@@ -2353,28 +2344,8 @@ video_init:
 nmi:
 		rti 
 
-; unused: jumps to $c900
-dead_reset:
-		sei 
-		lda #$37
-		sta cpu_port
-		lda #$00
-		sta vic_irq_enable
-		lda #$81
-		sta cia1_irq_control
-		lda #$15
-		sta vic_memory_setup
-		lda #$1b
-		sta vic_control_1
-		lda #$08
-		sta vic_control_2
-		lda cia2_direction_a
-		ora #$03
-		sta cia2_direction_a
-		lda cia2_port_a
-		ora #$03
-		sta cia2_port_a
-		jmp lC900
+unused_1d1e:
+		.fill	$31, $00
 
 irq:
 		pha 
@@ -2896,7 +2867,7 @@ l2082:
 		jsr get_key
 		beq l2082
 		cmp #$59
-		beq use_credit_patch
+		beq use_credit
 		cmp #$4e
 		beq l20A2
 		jmp l2082
@@ -2917,10 +2888,8 @@ l20A1:
 l20A2:
 		jmp game_over
 
-; trainer "unlimited credits" turns the dec into an lda
 ; jumped to by: out_of_time
-; written by: trainer
-use_credit_patch:
+use_credit:
 		dec credits
 		lda #$00
 		sta score
@@ -3003,7 +2972,6 @@ game_finished:
 		ldx #$6d
 		ldy #$23
 		jsr print_string
-; jumped to by: trainer
 end_sequence:
 		sei 
 		lda #$37
@@ -3870,134 +3838,16 @@ unused_28d2:
 obj_none_2:
 		rts 
 
-; unused: hex dump of debug counters
-dead_debug_dump:
-		pha 
-		tya 
-		pha 
-		txa 
-		pha 
-		lda #$00
-		sta debug_column
-		jsr dead_debug_print
-		pla 
-		tax 
-		pla 
-		tay 
-		pla 
-; jumped to by: dead_debug_print
-l28E7:
-		rts 
+unused_28d5:
+		.fill	$7d, $00
 
-; called by: dead_debug_dump
-dead_debug_print:
-		ldx #$00
-; jumped to by: dead_debug_print
-l28EA:
-		lda debug_entry_1, x
-		inx 
-		sta debug_ptr
-		lda debug_entry_1, x
-		inx 
-		sta debug_ptr + $1
-		ora debug_ptr
-		beq l28E7
-		lda debug_entry_1, x
-		inx 
-		sta debug_count
-		lda debug_count
-		bmi l2919
-		ldy #$00
-; jumped to by: dead_debug_print
-l2908:
-		tya 
-		pha 
-		lda (debug_ptr), y
-		jsr debug_hex_byte
-		pla 
-		tay 
-		iny 
-		cpy debug_count
-		bne l2908
-		beq l292C
-
-; jumped to by: dead_debug_print
-l2919:
-		eor #$ff
-		clc 
-		adc #$01
-		tay 
-		dey 
-; jumped to by: dead_debug_print
-l2920:
-		tya 
-		pha 
-		lda (debug_ptr), y
-		jsr debug_hex_byte
-		pla 
-		tay 
-		dey 
-		bpl l2920
-; jumped to by: dead_debug_print
-l292C:
-		lda #$15
-		jsr debug_put_char
-		bne l28EA
-; called by: dead_debug_print
-debug_hex_byte:
-		pha 
-		lsr 
-		lsr 
-		lsr 
-		lsr 
-		jsr debug_hex_digit
-		pla 
-; called by: debug_hex_byte
-debug_hex_digit:
-		and #$0f
-		clc 
-		adc #$6d
-; called by: dead_debug_print
-debug_put_char:
-		ldy debug_column
-		sta screen_0 + $c9, y
-		lda #$01
-		sta color_ram + $c9, y
-		inc debug_column
-		rts 
-
-; read by: dead_debug_print
-; written by: dead_debug_print
-debug_count:
-		.byte	$00
-; read by: debug_put_char
-; written by: dead_debug_dump
-; modified by: debug_put_char
-debug_column:		.byte	$00
-; incremented by obj_barrier, only shown by dead_debug_dump
+; debug counter: incremented by obj_barrier, never read
 ; modified by: obj_barrier
 debug_barrier_count:		.byte	$00
 debug_counters:
 		.byte	$00, $00
 unused_2955:
-		.byte	$00, $00, $00, $00, $00, $00, $00
-
-; values to dump: address, byte count (negative: high byte first), ended by address 0
-; read by: dead_debug_print
-debug_entry_1:
-		.addr	debug_barrier_count
-		.byte	$01
-
-debug_entry_2:
-		.addr	debug_counters
-		.byte	$01
-
-debug_entry_3:
-		.addr	debug_counters + $1
-		.byte	$01
-
-debug_end:
-		.addr	$0000
+		.fill	$12, $00
 
 ; called by: clear_variables
 ; jumped to by: clear_objects, failed_screen
@@ -4121,7 +3971,7 @@ blit_dest_operand_hi = * + 2
 		bne l29D3
 		rts 
 
-; called by: print_number, show_speed, time_count_patch
+; called by: print_number, show_speed, time_count
 to_decimal:
 		sty number_lo
 		stx number_mid
@@ -4226,12 +4076,8 @@ l2A8C:
 		bne l2A7B
 		rts 
 
-; unused
-screen_on:
-		lda vic_control_1
-		ora #$10
-		sta vic_control_1
-		rts 
+unused_2a95:
+		.fill	$9, $00
 
 ; called by: game_init
 screen_off:
@@ -4244,7 +4090,7 @@ screen_off:
 l2AA7:
 		rts 
 
-; read by: show_speed, time_count_patch
+; read by: show_speed, time_count
 ; written by: to_decimal
 decimal_digits:
 		.byte	$30, $00, $39, $00, $00, $00, $00, $00, $00, $00
@@ -4321,9 +4167,7 @@ show_position:
 ; called by: update_hud
 time_tick:
 		ldx time_lo
-; trainer "unlimited time" turns this into a nop
-; written by: trainer
-time_count_patch:
+time_count:
 		dex 
 		stx time_lo
 		cpx #$ff
@@ -4335,7 +4179,7 @@ time_count_patch:
 		lda #$00
 		sta time_lo
 		sta time_hi
-; jumped to by: time_count_patch
+; jumped to by: time_count
 l2B44:
 		lda frames
 		clc 
@@ -4357,7 +4201,7 @@ l2B44:
 		clc 
 		adc #$01
 		sta minutes
-; jumped to by: time_count_patch
+; jumped to by: time_count
 l2B71:
 		lda #$00
 		sta min_digits
@@ -4373,14 +4217,14 @@ l2B71:
 		lda table_346e, y
 		bcc l2B93
 		ldy #$02
-; jumped to by: time_count_patch
+; jumped to by: time_count
 l2B93:
 		sta hud_sprites + $20
 		lda #$3d
 		sta hud_sprites + $29
 		lda #$00
 		sta hud_sprites + $21
-; jumped to by: time_count_patch
+; jumped to by: time_count
 l2BA0:
 		lda decimal_digits, y
 		sec 
@@ -5030,7 +4874,7 @@ time_bonus_text:
 
 status_window:
 		.byte	$06, $00, $00, $28, $06, $00
-; read by: time_count_patch
+; read by: time_count
 table_346e:
 		.byte	$00, $2b, $43
 var_3471:		.byte	$00
@@ -5040,11 +4884,11 @@ var_3471:		.byte	$00
 level:		.byte	$01
 ; read by: out_of_time
 ; written by: new_game
-; modified by: use_credit_patch
+; modified by: use_credit
 credits:		.byte	$03
 ; 24 bits, low first
 ; read by: position_bonus, position_bonus_screen, update_score
-; written by: new_game, position_bonus, use_credit_patch, position_bonus_screen, update_score
+; written by: new_game, position_bonus, use_credit, position_bonus_screen, update_score
 score:
 		.byte	$00, $00, $00
 ; read by: wait_any_key_to_start
@@ -5056,11 +4900,11 @@ title_shown:		.byte	$01
 ; written by: script_event_176d, script_timer_event, run_event_timers, level_init
 event_timers:
 		.byte	$00, $00, $00, $00, $00, $00, $00, $00
-; read by: read_keys, time_bonus, out_of_time, position_bonus_screen, obj_player, time_tick, time_count_patch
-; written by: level_init, time_bonus, time_count_patch
+; read by: read_keys, time_bonus, out_of_time, position_bonus_screen, obj_player, time_tick, time_count
+; written by: level_init, time_bonus, time_count
 time_lo:		.byte	$51
-; read by: time_bonus, position_bonus_screen, obj_player, time_count_patch
-; written by: level_init, time_bonus, time_count_patch
+; read by: time_bonus, position_bonus_screen, obj_player, time_count
+; written by: level_init, time_bonus, time_count
 time_hi:		.byte	$03
 ; read by: position_bonus, checkpoint_screen, show_position
 ; written by: run_object_handlers, draw_hud
@@ -5100,14 +4944,14 @@ var_348c:		.byte	$00
 ; written by: level_init, toggle_gear
 ; modified by: obj_player
 gear_delay_count:		.byte	$00
-; read by: time_count_patch
-; written by: level_init, time_count_patch
+; read by: time_count
+; written by: level_init, time_count
 frames:		.byte	$01
-; read by: level_init, time_bonus_screen, time_count_patch
-; written by: time_count_patch
+; read by: level_init, time_bonus_screen, time_count
+; written by: time_count
 seconds:		.byte	$00
-; read by: time_bonus_screen, time_count_patch
-; written by: level_init, time_count_patch
+; read by: time_bonus_screen, time_count
+; written by: level_init, time_count
 minutes:		.byte	$00
 ; read by: message_tick, bonus_message
 ; written by: show_message
@@ -5162,79 +5006,7 @@ l353C:
 		rts 
 
 unused_353d:
-		.fill	195, $00
-
-; read by: trainer_next_line
-trainer_text:
-		.enc	"screen"
-		.text	"@@SEE ENDSEQ. NOW [Y/N]UNLIMITED"
-		.text	" TIME  [Y/N]UNLIM.  CREDITS [Y/N"
-		.text	"]@"
-
-unused_3642:
-		.fill	190, $00
-
-trainer:
-		jsr trainer_next_line
-		jsr trainer_ask_yn
-		inx 
-		beq l370C
-		jmp end_sequence
-
-; jumped to by: trainer
-l370C:
-		jsr trainer_next_line
-		jsr trainer_ask_yn
-		inx 
-		beq l371A
-		lda #$ea
-		sta time_count_patch
-; jumped to by: trainer
-l371A:
-		jsr trainer_next_line
-		jsr trainer_ask_yn
-		inx 
-		beq l3728
-		lda #$ad
-		sta use_credit_patch
-; jumped to by: trainer
-l3728:
-		jmp start
-
-; X=$ff after Y, X=0 after N
-; called by: trainer
-trainer_ask_yn:
-		jsr getin
-		cmp #$4e
-		beq l3737
-		cmp #$59
-		bne trainer_ask_yn
-		rts 
-
-; jumped to by: trainer_ask_yn
-l3737:
-		ldx #$ff
-		rts 
-
-; called by: trainer
-trainer_next_line:
-		lda trainer_text_ptr
-		adc #$14
-		sta trainer_text_ptr
-		ldx #$15
-; jumped to by: trainer_next_line
-l3744:
-; read by: trainer_next_line
-; written by: trainer_next_line
-trainer_text_ptr = * + 1
-		lda trainer_text + $ec, x	; operand set by trainer_next_line
-		sta $0408, x
-		dex 
-		bne l3744
-		rts 
-
-unused_374e:
-		.fill	178, $00
+		.fill	$3800 - $353d, $00
 
 ; ---------------------------------------------------------------- print driver
 ; called by: game_init
@@ -6024,7 +5796,7 @@ level_chars = $4780
 charset_hud:
 		.binary	"charset_hud.bin"
 
-; written by: restore_status_line, clear_screens, load_sprite_block, show_gear, debug_put_char
+; written by: restore_status_line, clear_screens, load_sprite_block, show_gear
 screen_0:
 		.binary	"screen_0.bin"
 screen_0_play = $50f0
@@ -6050,38 +5822,36 @@ end_colour_src = $a328
 
 end_picture:
 		.binary	"end_picture.bin"
-; jumped to by: dead_reset
-lC900 = $c900
 ; I/O register names as single-address labels (from Deflower's c64_io.flo), so that
 ; cisco.flo can declare the RAM under the I/O area as data.
 ; written by: load_sprite_block
 vic_sprite_coords = $d000
 ; written by: load_sprite_block
 vic_sprite_x_high_bits = $d010
-; read by: set_raster, end_sequence, screen_on, screen_off
-; written by: video_init, dead_reset, set_raster, end_sequence, screen_on, screen_off
+; read by: set_raster, end_sequence, screen_off
+; written by: video_init, set_raster, end_sequence, screen_off
 vic_control_1 = $d011
 ; read by: copy_colours, obj_hazard, obj_slow_patch, end_wait, obj_rival, rival_wander, wait_frames, event_spawn_rival, event_spawn_hazard
 ; written by: set_raster
 vic_raster = $d012
 ; written by: load_sprite_block, end_sequence
 vic_sprite_enable = $d015
-; written by: video_init, dead_reset, end_sequence
+; written by: video_init, end_sequence
 vic_control_2 = $d016
 ; written by: load_sprite_block
 vic_sprite_double_height = $d017
-; written by: video_init, dead_reset, irq_hud, irq_playfield, end_sequence
+; written by: video_init, irq_hud, irq_playfield, end_sequence
 vic_memory_setup = $d018
 ; written by: video_init, irq, end_sequence
 vic_irq_status = $d019
-; written by: video_init, dead_reset, end_sequence
+; written by: video_init, end_sequence
 vic_irq_enable = $d01a
 ; written by: load_sprite_block
 vic_sprite_multicolor = $d01c
 ; written by: load_sprite_block
 vic_sprite_double_width = $d01d
 ; written by: irq_hud, end_sequence
-; modified by: find_free_object, dead_flash_loop
+; modified by: find_free_object
 border_color = $d020
 ; written by: irq_hud, irq_playfield, irq_band, end_sequence
 background_color = $d021
@@ -6115,20 +5885,20 @@ voice3_control = $d412
 filter_control = $d417
 ; written by: tune_init
 sid_vol_filter = $d418
-; written by: copy_colours, restore_status_line, clear_screens, show_gear, debug_put_char
+; written by: copy_colours, restore_status_line, clear_screens, show_gear
 color_ram = $d800
 ; read by: scan_keyboard, read_joystick
 ; written by: scan_keyboard
 cia1_port_a = $dc00
 ; read by: crack_level_skip, scan_keyboard, read_joystick
 cia1_port_b = $dc01
-; written by: video_init, dead_reset, end_sequence
+; written by: video_init, end_sequence
 cia1_irq_control = $dc0d
-; read by: video_init, dead_reset, end_sequence
-; written by: video_init, dead_reset, end_sequence
+; read by: video_init, end_sequence
+; written by: video_init, end_sequence
 cia2_port_a = $dd00
-; read by: video_init, dead_reset, end_sequence
-; written by: video_init, dead_reset, end_sequence
+; read by: video_init, end_sequence
+; written by: video_init, end_sequence
 cia2_direction_a = $dd02
 
 ; 64 wide, 19 rows
@@ -6687,9 +6457,8 @@ lE903:
 lE912:
 		rts 
 
-; unreachable
-dead_jmp:
-		jmp music_sfx_voice
+unused_e913:
+		.fill	$3, $00
 
 ; jumped to by: music_voices
 music_tune_2:
@@ -6751,7 +6520,7 @@ music_tune_2:
 		sta music_vars + $7b
 		rts 
 
-; jumped to by: music_voices, dead_jmp
+; jumped to by: music_voices
 music_sfx_voice:
 		clc 
 		lda music_vars + $59
@@ -7019,204 +6788,7 @@ tune_stop:
 		rts 
 
 unused_f2be:
-		.byte	$55, $55, $55, $55, $55, $55, $15, $00, $41, $51, $56, $54, $55, $55, $40, $00
-		.byte	$40, $41, $6c, $ac, $6c, $ac, $a0, $20, $ac, $ac, $64, $64, $64, $64, $64, $64
-		.byte	$64, $64, $48, $08, $88, $08, $88, $88, $48, $4b, $5a, $59, $69, $54, $55, $50
-		.byte	$50, $ff, $5a, $6a, $5a, $0a, $aa, $02, $0f, $ff, $1a, $1e, $1a, $1e, $1b, $1c
-		.byte	$a8, $aa, $68, $e2, $62, $ca, $2a, $ab, $03, $50, $59, $66, $67, $9b, $9f, $6f
-		.byte	$7f, $ff, $55, $55, $55, $55, $54, $54, $54, $40, $41, $01, $05, $05, $05, $05
-		.byte	$15, $15, $54, $55, $55, $55, $55, $55, $51, $41, $00, $00, $50, $40, $42, $42
-		.byte	$0e, $0a, $00, $00, $68, $58, $00, $21, $52, $63, $55, $55, $55, $55, $55, $b5
-		.byte	$b9, $bd, $4b, $09, $08, $08, $08, $48, $49, $48, $55, $0b, $20, $2a, $0a, $0a
-		.byte	$0a, $ea, $55, $95, $0e, $f0, $ff, $ff, $f7, $f7, $55, $55, $95, $07, $f7, $f7
-		.byte	$f7, $f7, $01, $81, $a0, $a8, $e8, $e8, $28, $28, $15, $05, $44, $10, $08, $00
-		.byte	$0c, $20, $55, $55, $15, $15, $2f, $17, $02, $aa, $55, $55, $55, $55, $85, $f6
-		.byte	$3a, $e8, $55, $56, $5f, $7e, $fa, $ee, $ba, $ea, $6f, $fe, $e0, $00, $00, $28
-		.byte	$00, $00, $5a, $c0, $30, $3c, $3c, $3f, $3f, $3f, $5b, $15, $00, $08, $0a, $02
-		.byte	$02, $80, $55, $ad, $2a, $00, $00, $00, $f0, $ff, $55, $55, $ad, $2a, $00, $00
-		.byte	$03, $0f, $69, $69, $54, $f1, $3f, $00, $00, $01, $65, $e5, $b9, $57, $f1, $ff
-		.byte	$16, $15, $67, $57, $1b, $1b, $f3, $3f, $33, $43, $58, $68, $ac, $9c, $5c, $58
-		.byte	$68, $ac, $41, $41, $41, $41, $41, $41, $41, $41, $05, $05, $05, $05, $05, $05
-		.byte	$05, $05, $56, $56, $56, $56, $56, $56, $56, $5e, $15, $15, $15, $15, $04, $04
-		.byte	$55, $55, $55, $55, $55, $55, $00, $00, $54, $94, $49, $49, $59, $55, $00, $00
-		.byte	$00, $00, $55, $55, $96, $d7, $55, $55, $55, $d5, $50, $5a, $6a, $7e, $7f, $40
-		.byte	$7c, $7f, $48, $ff, $ff, $ff, $9f, $6a, $06, $80, $6a, $aa, $aa, $aa, $aa, $64
-		.byte	$f4, $74, $55, $55, $55, $55, $55, $02, $03, $03, $55, $55, $55, $55, $55, $55
-		.byte	$b5, $bf, $55, $55, $55, $5a, $5a, $56, $55, $55, $55, $55, $55, $aa, $ed, $fb
-		.byte	$7f, $57, $55, $55, $55, $ab, $7a, $5e, $ff, $ff, $54, $55, $55, $aa, $aa, $ea
-		.byte	$aa, $aa, $54, $a9, $aa, $ea, $fa, $ff, $ff, $ff, $15, $55, $a9, $aa, $aa, $ab
-		.byte	$ff, $ff, $00, $00, $55, $a5, $aa, $ff, $ff, $ff, $05, $05, $00, $00, $a0, $aa
-		.byte	$fa, $ff, $60, $42, $01, $01, $01, $c0, $fc, $ff, $6b, $9f, $63, $9c, $00, $02
-		.byte	$fe, $ff, $04, $b7, $b4, $d4, $d4, $94, $94, $14, $42, $40, $bf, $aa, $ff, $ef
-		.byte	$8a, $00, $55, $55, $95, $55, $a5, $a0, $60, $20, $59, $59, $59, $59, $59, $09
-		.byte	$09, $09, $14, $15, $15, $25, $25, $05, $0f, $3f, $00, $00, $40, $00, $0a, $aa
-		.byte	$a8, $a0, $55, $56, $0a, $55, $55, $ff, $00, $00, $51, $45, $14, $a0, $aa, $fa
-		.byte	$0a, $2a, $41, $40, $00, $00, $00, $aa, $aa, $aa, $49, $95, $16, $16, $2b, $00
-		.byte	$ff, $ff, $15, $15, $95, $11, $00, $00, $00, $aa, $40, $40, $50, $50, $50, $50
-		.byte	$20, $ec, $55, $15, $15, $01, $00, $00, $00, $00, $55, $55, $55, $55, $05, $00
-		.byte	$00, $00, $52, $41, $41, $40, $41, $40, $00, $3e, $5a, $1a, $0a, $0a, $0a, $0a
-		.byte	$06, $c6, $5b, $56, $da, $d8, $db, $db, $db, $db, $64, $a4, $e4, $f4, $3c, $4c
-		.byte	$43, $43, $41, $41, $41, $41, $41, $41, $aa, $ae, $05, $05, $05, $05, $05, $05
-		.byte	$00, $02, $50, $50, $60, $40, $ec, $9e, $e9, $9e, $54, $54, $55, $54, $54, $64
-		.byte	$6a, $6a, $40, $40, $00, $0a, $0f, $1a, $69, $54, $00, $00, $00, $40, $a0, $d0
-		.byte	$5a, $aa, $6a, $58, $01, $10, $10, $00, $00, $0f, $6a, $2a, $2a, $3a, $2a, $3a
-		.byte	$3b, $bb, $64, $a6, $a6, $69, $e5, $a5, $da, $f7, $00, $60, $50, $50, $d0, $60
-		.byte	$60, $f0, $56, $56, $55, $55, $d5, $b5, $ea, $6a, $6f, $6f, $be, $00, $00, $00
-		.byte	$99, $99, $50, $65, $66, $ff, $ff, $ff, $66, $66, $55, $95, $fb, $00, $00, $00
-		.byte	$b8, $b8, $6a, $55, $55, $55, $55, $e5, $ff, $03, $55, $6a, $ff, $ff, $ff, $ff
-		.byte	$ff, $a7, $55, $aa, $ff, $ff, $ff, $ff, $ff, $f6, $55, $aa, $ff, $ff, $ff, $f6
-		.byte	$6a, $a9, $55, $6a, $aa, $aa, $a5, $ff, $7f, $5f, $55, $aa, $aa, $aa, $55, $d7
-		.byte	$dd, $5f, $56, $aa, $aa, $aa, $55, $77, $dd, $f7, $55, $55, $55, $be, $aa, $be
-		.byte	$ee, $bf, $19, $ca, $f6, $fd, $56, $96, $66, $66, $00, $00, $6a, $5a, $57, $57
-		.byte	$57, $5f, $14, $14, $55, $55, $aa, $aa, $aa, $ea, $04, $06, $06, $0a, $70, $73
-		.byte	$e1, $e1, $55, $55, $55, $55, $01, $94, $ea, $fb, $55, $55, $55, $55, $55, $05
-		.byte	$90, $f9, $55, $96, $9a, $69, $a5, $9a, $6a, $6a, $69, $a5, $55, $6b, $ae, $b6
-		.byte	$7a, $da, $55, $6a, $bf, $ab, $fa, $7f, $69, $65, $55, $55, $a1, $fa, $bf, $ab
-		.byte	$fb, $5e, $55, $55, $55, $95, $25, $25, $b5, $d5, $54, $55, $a5, $6a, $6a, $6b
-		.byte	$aa, $a9, $00, $54, $55, $aa, $e5, $94, $50, $54, $00, $01, $a5, $aa, $fa, $2e
-		.byte	$0b, $00, $61, $c8, $43, $c0, $a0, $aa, $6a, $9a, $42, $42, $c2, $02, $00, $00
-		.byte	$f0, $ff, $6d, $6c, $6c, $6c, $6c, $6c, $7c, $7c, $50, $50, $51, $11, $00, $0a
-		.byte	$2b, $ad, $4a, $4b, $1c, $18, $16, $56, $d0, $b4, $06, $f6, $9d, $19, $66, $65
-		.byte	$00, $a2, $6f, $55, $95, $55, $55, $55, $15, $81, $01, $54, $ad, $aa, $aa, $aa
-		.byte	$aa, $aa, $61, $56, $95, $a1, $fa, $fa, $fb, $fb, $56, $56, $56, $55, $59, $59
-		.byte	$59, $55, $1b, $1f, $1f, $23, $20, $20, $20, $10, $6a, $f6, $ff, $ff, $3f, $03
-		.byte	$00, $00, $59, $a9, $aa, $fa, $ff, $ff, $fe, $fa, $52, $52, $52, $f2, $f2, $f2
-		.byte	$f2, $e2, $1a, $3a, $36, $3e, $32, $32, $32, $32
-		.fill	16, $66
-		.byte	$67, $67, $67, $67, $67, $67, $67, $67, $60, $ba, $ba, $ab, $ab, $6a, $f9, $6f
-		.byte	$6a, $55, $b5, $bb, $bb, $af, $be, $bf, $45, $45, $0b, $8f, $cf, $cf, $cb, $8a
-		.byte	$55, $55, $bf, $af, $ab, $aa, $aa, $aa, $6a, $6a, $6a, $65, $6d, $7d, $7f, $7f
-		.byte	$59, $56, $55, $ab, $ab, $eb, $ff, $ff, $66, $a9, $aa, $aa, $aa, $ff, $ff, $ff
-		.byte	$66, $95, $aa, $aa, $aa, $f9, $ff, $ff, $59, $99, $a9, $a9, $a9, $6d, $fe, $fe
-		.byte	$56, $5b, $5f, $5d, $5d, $5d, $9d, $9d, $56, $56, $d6, $da, $da, $da, $da, $9a
-		.byte	$52, $56, $56, $55, $55, $55, $55, $55, $56, $6a, $a6, $ea, $fd, $ff, $ff, $ff
-		.byte	$56, $56, $56, $56, $56, $9b, $ff, $ff, $55, $56, $56, $56, $57, $55, $55, $55
-		.byte	$6a, $7a, $57, $55, $55, $b5, $ab, $aa, $5a, $5a, $aa, $7a, $57, $55, $55, $b5
-		.byte	$5b, $59, $6d, $65, $b5, $95, $d5, $55, $55, $56, $59, $55, $55, $51, $64, $3f
-		.byte	$6a, $aa, $aa, $aa, $aa, $aa, $0a, $60, $55, $55, $55, $55, $55, $55, $55, $15
-		.byte	$40, $50, $55, $55, $55, $55, $55, $55, $15, $15, $55, $55, $56, $5a, $69, $a5
-		.byte	$55, $55, $5a, $a9, $97, $50, $43, $ff, $55, $a5, $a9, $69, $d8, $18, $d8, $19
-		.byte	$55, $55, $14, $01, $1a, $6a, $75, $b5, $55, $46, $1a, $6a, $aa, $a6, $95, $55
-		.byte	$54, $54, $85, $a9, $8a, $8a, $fa, $ac, $54, $55, $15, $15, $85, $bf, $aa, $aa
-		.byte	$15, $81, $28, $2a, $aa, $c0, $fa, $fc, $59, $59, $19, $c5, $f1, $00, $0f, $ff
-		.byte	$65, $65, $65, $55, $a5, $a5, $55, $55, $6f, $7f, $7f, $7f, $6f, $d3, $fc, $ff
-		.byte	$00, $50, $55, $55, $55, $55, $15, $41, $15, $09, $09, $a9, $a9, $a9, $a9, $a9
-		.byte	$51, $55, $55, $55, $55, $40, $48, $4c, $12, $12, $12, $52, $52, $55, $05, $00
-		.byte	$66, $66, $66, $66, $66, $fa, $ea, $e2, $66, $66, $66, $67, $6c, $a0, $90, $70
-		.byte	$64, $7c, $c0, $03, $0f, $3f, $03, $00
-; copy of $5800-$5ff9
-leftover_sprites:
-		.byte	$69, $69, $a9, $fa, $ff, $ff, $ff, $3f, $55, $99, $9a, $5a, $55, $f5, $ff, $ff
-		.byte	$45, $8a, $c7, $c7, $c7, $8a, $a8, $28, $56, $aa, $56, $56, $56, $aa, $ff, $ff
-		.byte	$6a, $6a, $6a, $6a, $6a, $6a, $5f, $7f, $55, $55, $56, $55, $55, $55, $f9, $c9
-		.byte	$6b, $a4, $5b, $6e, $78, $b0, $e3, $cf, $5a, $26, $4a, $d2, $72, $32, $1c, $0c
-		.byte	$56, $56, $56, $56, $56, $57, $57, $56, $6e, $6e, $6e, $ae, $ab, $aa, $aa, $56
-		.byte	$6b, $eb, $6b, $6b, $ab, $ab, $af, $af, $15, $85, $e0, $fe, $ff, $ff, $ff, $bf
-		.byte	$55, $55, $55, $05, $b0, $b0, $b0, $b0, $5a, $7b, $6d, $65, $55, $01, $00, $00
-		.byte	$69, $f9, $99, $9f, $e6, $56, $05, $00, $55, $95, $9a, $d6, $5f, $99, $7b, $15
-		.byte	$55, $55, $55, $69, $e5, $95, $97, $e6, $55, $55, $54, $54, $a5, $95, $b5, $55
-		.byte	$15, $15, $15, $15, $25, $f9, $ff, $ff, $56, $57, $5f, $ff, $57, $55, $9d, $aa
-		.byte	$40, $ad, $aa, $ab, $ad, $b5, $d7, $56, $56, $5a, $69, $65, $a5, $95, $d5, $95
-		.byte	$6b, $a8, $32, $ce, $fe, $ce, $36, $aa, $54, $0a, $4a, $2a, $af, $b4, $bc, $90
-		.byte	$59, $56, $56, $56, $97, $57, $55, $26, $65, $65, $6a, $6a, $aa, $ba, $ad, $ad
-		.byte	$55, $55, $55, $59, $5d, $69, $75, $61, $06, $a1, $a8, $aa, $0a, $02, $00, $00
-		.byte	$55, $95, $26, $52, $80, $8c, $0f, $03, $54, $54, $54, $50, $06, $01, $80, $d0
-		.byte	$4a, $56, $45, $45, $c5, $70, $1f, $05, $6a, $6a, $aa, $aa, $aa, $a8, $a8, $a8
-		.byte	$55, $55, $55, $55, $55, $aa, $aa, $aa, $54, $55, $55, $55, $55, $aa, $aa, $aa
-		.byte	$16, $01, $00, $00, $00, $00, $40, $c0, $42, $48, $42, $4b, $42, $54, $05, $00
-		.byte	$10, $65, $69, $a6, $69, $1a, $c1, $fc, $01, $01, $81, $a1, $e1, $a1, $a1, $01
-		.byte	$50, $50, $50, $51, $51, $51, $51, $51, $00, $00, $00, $00, $54, $55, $55, $55
-		.byte	$01, $00, $00, $00, $00, $50, $55, $55, $55, $1b, $00, $00, $00, $00, $40, $55
-		.byte	$67, $aa, $64, $20, $20, $20, $20, $20, $55, $a4, $00, $00, $00, $00, $00, $15
-		.byte	$50, $00, $00, $00, $00, $00, $55, $55, $06, $06, $0e, $0e, $0b, $5b, $58, $58
-		.byte	$4b, $7b, $7b, $7b, $fb, $fb, $f5, $75, $04, $04, $04, $04, $04, $04, $84, $c4
-		.byte	$56, $56, $56, $56, $56, $56, $56, $56, $56, $56, $55, $55, $55, $55, $55, $55
-		.byte	$5a, $5b, $5f, $53, $50, $54, $56, $50, $56, $d5, $ff, $ff, $3f, $00, $c0, $fd
-		.byte	$60, $a0, $ab, $fe, $ff, $ff, $c3, $80, $00, $00, $00, $54, $ad, $8a, $80, $84
-		.byte	$00, $00, $00, $00, $50, $a5, $ea, $03, $00, $00, $00, $00, $00, $40, $bd, $ab
-		.byte	$56, $01, $00, $00, $00, $00, $00, $f4, $6a, $aa, $0a, $00, $00, $00, $00, $f0
-		.byte	$55, $55, $55, $15, $00, $2f, $3f, $3f, $55, $55, $55, $55, $55, $00, $af, $af
-		.byte	$5b, $be, $55, $55, $55, $00, $ea, $eb, $55, $55, $55, $55, $55, $01, $bc, $bc
-		.byte	$55, $55, $55, $56, $5a, $aa, $55, $55, $60, $50, $80, $80, $80, $80, $40, $40
-		.byte	$19, $19, $1a, $19, $2b, $a9, $a9, $69, $52, $51, $51, $41, $47, $db, $df, $ee
-		.byte	$51, $51, $b3, $b3, $73, $f3, $f3, $f3, $00, $40, $80, $a8, $aa, $aa, $aa, $aa
-		.byte	$00, $00, $00, $00, $00, $51, $56, $59, $1a, $22, $20, $80, $80, $00, $00, $a0
-		.byte	$50, $59, $15, $05, $01, $01, $15, $15, $54, $51, $51, $52, $52, $46, $46, $4a
-		.byte	$55, $55, $55, $54, $54, $54, $54, $54, $55, $50, $00, $00, $00, $00, $00, $00
-		.byte	$40, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
-		.byte	$05, $00, $00, $00, $00, $00, $00, $00, $56, $00, $00, $00, $00, $00, $00, $00
-		.byte	$51, $51, $00, $00, $00, $00, $00, $00, $55, $55, $05, $00, $00, $00, $00, $00
-		.byte	$55, $55, $55, $15, $00, $00, $00, $00, $55, $55, $55, $55, $15, $00, $00, $00
-		.byte	$65, $65, $6d, $79, $7b, $1e, $00, $00, $55, $55, $55, $55, $55, $95, $00, $00
-		.byte	$55, $55, $55, $55, $55, $55, $00, $00, $58, $58, $48, $48, $08, $08, $08, $0b
-		.byte	$6a, $ea, $35, $07, $c4, $c4, $c7, $37, $48, $c8, $08, $08, $38, $2c, $20, $20
-		.byte	$55, $55, $55, $00, $00, $00, $00, $00, $55, $55, $55, $00, $6d, $00, $00, $00
-		.byte	$54, $56, $57, $00, $00, $00, $00, $00, $05, $40, $56, $05, $00, $00, $00, $00
-		.byte	$40, $98, $a5, $aa, $2a, $02, $00, $00, $48, $4c, $4a, $4f, $43, $50, $15, $00
-		.byte	$00, $10, $54, $59, $96, $01, $c0, $3f, $06, $36, $16, $d4, $54, $d4, $17, $06
-		.byte	$5a, $55, $55, $15, $00, $00, $40, $a4, $6f, $95, $aa, $aa, $aa, $02, $00, $00
-		.byte	$6a, $ea, $ff, $ff, $ff, $ff, $ff, $f0, $5a, $5a, $5a, $af, $fa, $ff, $ff, $ff
-		.byte	$69, $66, $6a, $c0, $aa, $ff, $ff, $ff, $68, $6b, $63, $ff, $55, $ff, $ff, $ff
-		.byte	$55, $6a, $6a, $6a, $6a, $6a, $6a, $6a, $55, $aa, $aa, $aa, $aa, $aa, $aa, $aa
-		.byte	$55, $aa, $aa, $80, $04, $15, $3f, $15, $55, $aa, $aa, $a0, $01, $05, $0f, $05
-		.byte	$55, $aa, $aa, $00, $55, $55, $ff, $40, $56, $ff, $ff, $0f, $40, $50, $a0, $50
-		.byte	$69, $ff, $ff, $00, $15, $55, $aa, $50, $55, $aa, $aa, $02, $f0, $ff, $55, $3f
-		.byte	$59, $ff, $ff, $ff, $ff, $3f, $3f, $3f, $66, $fe, $fe, $fe, $fe, $fe, $fe, $fe
-		.byte	$55, $55, $aa, $aa, $aa, $aa, $aa, $aa, $00, $00, $40, $50, $54, $55, $55, $55
-		.byte	$00, $00, $00, $00, $00, $40, $55, $55, $00, $00, $00, $00, $00, $00, $00, $54
-		.fill	30, $00
-		.byte	$01, $55, $00, $00, $00, $00, $00, $15, $54, $40, $00, $00, $00, $05, $55, $50
-		.byte	$00, $00, $00, $01, $15, $54, $00, $00, $00, $00, $04, $54, $40, $00, $00, $00
-		.byte	$00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $06, $02, $02, $01, $00, $00
-		.byte	$00, $00, $18, $14, $82, $cb, $ee, $38, $01, $01, $60, $90, $83, $7f, $ff, $ff
-		.byte	$ff, $ff, $00, $05, $55, $55, $50, $40, $40, $00, $00, $50, $50
-		.fill	37, $00
-		.byte	$01, $00, $00, $00, $00, $00, $00, $00, $56, $00, $00, $00, $00, $00, $00, $00
-		.byte	$5a, $55, $01, $00, $00, $00, $00, $00, $62, $96, $aa, $2a, $00, $00, $00, $00
-		.byte	$50, $55, $51, $60, $54, $05, $00, $3f, $05, $00, $50, $15, $00, $50, $15, $00
-		.byte	$55, $00, $06, $55, $01, $06, $55, $5a, $55, $55, $55, $55, $55, $55, $56, $f9
-		.byte	$6a, $6a, $6a, $6a, $6a, $6a, $6a, $6a, $55, $54, $54, $54, $54, $54, $54, $50
-		.byte	$15, $15, $a8, $fc, $fc, $fc, $a8, $54, $05, $05, $2a, $3f, $3f, $3c, $28, $54
-		.byte	$04, $14, $15, $15, $15, $55, $50, $4a, $50, $50, $02, $f3, $f3, $f3, $c2, $05
-		.byte	$52, $50, $ff, $aa, $80, $8a, $ca, $4a, $4a, $50, $15, $15, $55, $55, $55, $05
-		.byte	$15, $55, $55, $55, $55, $55, $55, $55, $56, $56, $56, $56, $56, $56, $56, $56
-		.byte	$55, $55, $55, $55, $55, $55, $55, $6a, $55, $55, $55, $55, $55, $56, $aa, $ab
-		.byte	$55, $55, $55, $55, $5a, $aa, $aa, $af, $55, $55, $55, $6a, $aa, $aa, $bf, $f5
-		.byte	$55, $56, $aa, $aa, $ab, $ff, $d5, $55, $40, $a1, $aa, $af, $fd, $55, $55, $55
-		.byte	$05, $55, $90, $f5, $55, $55, $55, $55, $50, $00, $00, $40, $55, $55, $55, $55
-		.byte	$00, $00, $00, $00, $00, $55, $55, $55, $00, $00, $00, $00, $00, $00, $55, $55
-		.byte	$00, $00, $00, $00, $00, $15, $55, $55, $00, $00, $00, $00, $15, $55, $55, $55
-		.byte	$00, $00, $00, $15, $55, $55, $55, $56, $00, $00, $15, $55, $55, $56, $6a, $ab
-		.byte	$05, $55, $55, $56, $6a, $aa, $ab, $bf, $55, $56, $6a, $aa, $ab, $bf, $f5, $55
-		.byte	$00, $40, $40, $60, $a0, $fc, $ff, $ff, $00, $00, $00, $00, $00, $00, $00, $40
-		.fill	53, $00
-		.byte	$01, $05, $15, $00, $01, $05, $15, $54, $50, $40, $00, $54, $50, $40
-		.fill	29, $00
-		.byte	$6a, $6a, $6a, $6a, $6a, $6a, $68, $61, $52, $53, $52, $53, $50, $54, $00, $f3
-		.byte	$54, $a8, $54, $a8, $a0, $03, $0c, $a2, $54, $aa, $55, $aa, $2a, $00, $00, $a2
-		.byte	$05, $0a, $55, $aa, $a8, $00, $00, $a2, $05, $0a, $05, $0a, $02, $f0, $fc, $32
-		.byte	$48, $c0, $55, $ff, $ff, $00, $00, $3f, $52, $f2, $52, $c2, $0a, $2a, $00, $3f
-		.byte	$55, $55, $55, $55, $55, $55, $00, $2a, $56, $56, $56, $56, $56, $56, $56, $17
-		.byte	$55, $55, $6a, $aa, $bf, $ff, $ff, $ff, $56, $aa, $af, $ff, $ff, $ff, $ff, $ff
-		.byte	$56, $6a, $aa, $aa, $aa, $aa, $aa, $aa
-		.fill	47, $55
-		.byte	$56, $55, $55, $55, $55, $55, $56, $6a, $ab, $55, $55, $55, $56, $6a, $aa, $ab
-		.byte	$bf, $55, $56, $6a, $aa, $ab, $bf, $f5, $55, $6a, $aa, $ab, $bf, $f5, $55, $55
-		.byte	$55, $56, $6a, $af, $ff, $ff, $ff, $ff, $ff, $5a, $aa, $aa, $aa, $aa, $aa, $aa
-		.byte	$aa
-		.fill	16, $55
-		.byte	$50, $54, $55, $55, $55, $55, $55, $55, $00, $00, $00, $50, $55, $55, $55, $55
-		.byte	$00, $00, $00, $00, $00, $50, $55, $55, $00, $00, $00, $00, $00, $00, $40, $55
-		.byte	$00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $01, $05, $15
-		.byte	$00, $01, $05, $15, $54, $50, $40, $00, $54, $50, $40
-		.fill	44, $00
-		.byte	$01, $63, $63, $68, $61, $68, $6a, $6a, $55, $01, $51, $11, $a2, $0c, $ff, $ff
-		.byte	$aa, $11, $11, $11, $a2, $0c, $ff, $ff, $aa, $00, $48, $28, $28, $aa, $aa, $aa
-		.byte	$ff, $41, $41, $41, $82, $3c, $ff, $ff, $aa, $01, $11, $11, $aa, $00, $ff, $ff
-		.byte	$aa, $11, $15, $11, $22, $cc, $ff, $ff, $aa, $11, $14, $11, $22, $0c, $ff, $ff
-		.byte	$aa, $10, $14, $10, $2a, $c0, $ff, $ff, $a9, $56, $57, $57, $16, $57, $57, $57
-		.byte	$bf
-		.fill	186, $00
+		.fill	$d3c, $00
 
 ; NMI, reset, IRQ: set at run time
 ; written by: video_init
